@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Схемы строповки грузов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* VOICE: спокойный рабочий инструмент монтажника
+     IDEA: лист технологической карты — форма слева, чертёж справа
+     PICTURE: чертёж схемы / крана, крупные ключевые цифры над ним
+     COLOUR and TYPE: графит, белый, сигнальный жёлтый акцент; Inter
+     LAYOUT: шапка с вкладками, строка документа, две колонки, подробности свёрнуты */
+  :root{color-scheme:light;
+    --bg:#f4f5f7;--card:#fff;--ink:#14181f;--muted:#6b7280;--soft:#9ca3af;--line:#e6e8ec;--line2:#d5d9e0;
+    --head:#171c24;--accent:#f2b705;--accent-ink:#1a1400;--blue:#2563eb;
+    --ok:#15803d;--okbg:#ecfdf3;--warn:#b45309;--warnbg:#fff8e6;--err:#b91c1c;--errbg:#fef2f2;
+    --r:12px;--shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06)}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+
+  /* шапка */
+  .top{display:flex;align-items:center;gap:24px;padding:0 20px;height:56px;background:var(--head);color:#fff;position:sticky;top:0;z-index:5}
+  .brand{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:16px;white-space:nowrap}
+  .brand i{width:10px;height:10px;background:var(--accent);border-radius:2px;display:inline-block;transform:translateY(-1px)}
+  .brand span{font-weight:400;color:#aab1bd;font-size:13px}
+  .tabs{display:flex;gap:4px;height:100%;overflow-x:auto}
+  .tabs button{background:none;border:0;color:#c3c8d1;padding:0 14px;height:100%;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
+  .tabs button:hover{color:#fff}
+  .tabs button.active{color:#fff;border-bottom-color:var(--accent)}
+
+  /* строка документа */
+  .docbar{display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .docbar select{max-width:340px;height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff;font-weight:600}
+  .btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:#fff;cursor:pointer;font-weight:500;white-space:nowrap}
+  .btn:hover{background:#f3f4f6}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  .btn.primary:hover{filter:brightness(.96)}
+  .btn:focus-visible,.tabs button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .savestate{font-size:12px;color:var(--muted);margin-left:4px}
+  .savestate.dirty{color:var(--warn)}
+  .menu{position:relative}
+  .menu-list{position:absolute;top:42px;left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(16,24,40,.14);padding:6px;min-width:210px;z-index:6}
+  .menu-list button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;cursor:pointer}
+  .menu-list button:hover{background:#f3f4f6}
+  .menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+  .menu-list .danger{color:var(--err)}
+
+  /* раскладка */
+  .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:20px;max-width:1500px;margin:0 auto;align-items:start}
+  @media (max-width:980px){.layout{grid-template-columns:1fr}}
+  .side{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:76px;max-height:calc(100vh - 150px);overflow-y:auto}
+  @media (max-width:980px){.side{position:static;max-height:none}}
+  .content{display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+  .card h2,.h2{font-size:15px;font-weight:600;margin:0 0 12px}
+
+  /* секции формы */
+  .sec{border-bottom:1px solid var(--line)}
+  .sec:last-child{border-bottom:0}
+  .sec>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;align-items:center;gap:8px;user-select:none}
+  .sec>summary::-webkit-details-marker{display:none}
+  .sec>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);transition:transform .15s}
+  .sec[open]>summary::after{transform:rotate(-135deg)}
+  .sec>summary small{font-weight:400;color:var(--muted);font-size:12px}
+  .sec .body{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted);font-weight:500}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:10px}
+  input,select,textarea{width:100%;height:38px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--ink);font-size:14px}
+  textarea{height:auto;min-height:70px;padding:8px 10px;resize:vertical}
+  input[readonly]{background:#f6f7f9;font-weight:600}
+  .u{position:relative;display:block}
+  .u input{padding-right:34px}
+  .u i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--soft);font-size:12px;pointer-events:none}
+  .hint{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
+  .seg{display:flex;background:#f1f2f4;border-radius:8px;padding:3px;gap:2px}
+  .seg button{flex:1;height:32px;border:0;background:none;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+  /* ключевые цифры */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi .l{font-size:12px;color:var(--muted);font-weight:500}
+  .kpi .v{font-size:24px;font-weight:700;margin-top:4px;white-space:nowrap;letter-spacing:-.01em}
+  .kpi .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+  .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.status{border-left:4px solid var(--ok)}
+  .kpi.status .v{white-space:normal;line-height:1.25}
+  .kpi.status.warn{border-left-color:var(--accent)}
+  .kpi.status.err{border-left-color:var(--err)}
+  .alerts{display:flex;flex-direction:column;gap:6px}
+  .msg{padding:9px 12px;border-radius:8px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+  .msg.warn{background:var(--warnbg);color:var(--warn)}
+  .msg.err{background:var(--errbg);color:var(--err)}
+  .msg.ok{background:var(--okbg);color:var(--ok)}
+  .msg.info{background:#f3f4f6;color:#4b5563}
+
+  #drawing svg,#craneDrawing svg,#catalogDetail svg,#sitePlan svg,#craneCloseup svg,#craneView svg{width:100%;height:auto;display:block}
+  details.more>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+  details.more>summary::-webkit-details-marker{display:none}
+  details.more>summary::before{content:"▸";color:var(--soft);transition:transform .15s}
+  details.more[open]>summary::before{transform:rotate(90deg)}
+  details.more[open]>summary{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .scroll{overflow-x:auto}
+  .tblwrap{overflow:auto;max-height:520px}
+  .tblwrap td,.tblwrap th{padding:4px 8px;font-size:12px}
+  tr.click{cursor:pointer}
+  tr.click:hover td{background:#f9fafb}
+  tr.sel td{background:#fffbea!important}
+  tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+  .sub{font-size:12px;color:var(--muted);font-weight:400}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .chip.ok{background:var(--okbg);color:var(--ok)} .chip.warn{background:var(--warnbg);color:var(--warn)} .chip.err{background:var(--errbg);color:var(--err)}
+  .bar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+  .bar b{font-weight:600;min-width:38px;text-align:right}
+  .bar span{width:70px;height:6px;border-radius:3px;background:#eef0f3;overflow:hidden}
+  .bar span i{display:block;height:100%;border-radius:3px}
+  .disclaimer{font-size:12px;color:var(--soft);margin-top:12px;line-height:1.45}
+  .pick{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
+  .pick .name{font-size:20px;font-weight:700}
+  .modal{position:fixed;inset:0;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+  a{color:var(--blue)}
+
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  @media (max-width:760px){
+    .top{flex-wrap:wrap;height:auto;padding:10px 12px 0;gap:6px}
+    .brand span{display:none}
+    .tabs{width:100%;height:44px}
+    .tabs button{padding:0 6px;flex:1 0 auto;font-size:13px}
+    .docbar{padding:10px 12px}
+    .docbar select{max-width:none;flex:1 1 100%}
+    .layout{padding:12px;gap:12px}
+    .kpi .v{font-size:20px}
+    .kpis>.kpi[style*="span 2"]{grid-column:auto!important}
+  }
+  @media (max-width:980px){.layout>.content{order:-1}}
+  .doc{padding:28px 36px;line-height:1.6;font-size:15px}
+  .doc h1{font-size:28px;margin:0 0 12px;letter-spacing:-.01em}
+  .doc h2{font-size:20px;margin:36px 0 12px;padding-top:16px;border-top:1px solid var(--line);scroll-margin-top:80px}
+  .doc h3{font-size:16px;margin:24px 0 8px;scroll-margin-top:80px}
+  .doc p,.doc li{max-width:75ch}
+  .doc table{margin:12px 0;font-size:13.5px}
+  .doc td,.doc th{border:1px solid var(--line);vertical-align:top}
+  .doc pre{background:#f6f7f9;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+  .doc code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  .doc :not(pre)>code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+  .doc blockquote{margin:16px 0;padding:12px 16px;background:var(--warnbg);border-left:4px solid var(--accent);border-radius:6px;color:#5b4200}
+  .doc blockquote p{margin:0}
+  .doc hr{border:0;margin:8px 0}
+  @media (max-width:600px){.doc{padding:18px 16px;font-size:14.5px}}
+  .zoomwrap{position:relative;overflow:hidden;border-radius:8px}
+  .zoomwrap svg{touch-action:none;user-select:none;-webkit-user-select:none}
+  .zoomwrap.zoomed svg{cursor:grab}
+  .zoombar{position:absolute;bottom:8px;right:8px;display:flex;gap:4px;z-index:2}
+  .zoombar button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.92);font:600 16px Inter,system-ui,sans-serif;cursor:pointer;color:#1f2937}
+  .zoombar button:hover{background:#fff}
+  .zoombar button.rs{width:auto;padding:0 10px;font-size:12px}
+  .zoombar span{align-self:center;font-size:12px;color:#6b7280;min-width:42px;text-align:right}
+  .tabs button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#374151;color:#fff;font-size:11px;margin-right:7px}
+  .tabs button.active b{background:var(--accent);color:var(--accent-ink)}
+  .tabs .tabsep{flex:1;min-width:12px}
+  .tabs button.aux{color:#9aa3af;font-weight:400}
+  .sumbar{position:sticky;top:56px;z-index:4;display:flex;gap:6px 22px;align-items:center;flex-wrap:wrap;padding:8px 20px;background:#fffdf5;border-bottom:1px solid var(--line);font-size:13px}
+  .sumbar .it{display:flex;flex-direction:column;line-height:1.2}
+  .sumbar .it span{font-size:11px;color:var(--muted)}
+  .sumbar .it b{font-size:15px;white-space:nowrap}
+  .sumbar .st{padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px}
+  .sumbar .st.ok{background:var(--okbg);color:var(--ok)} .sumbar .st.warn{background:var(--warnbg);color:var(--warn)} .sumbar .st.err{background:var(--errbg);color:var(--err)}
+  .sumbar .next{margin-left:auto}
+  th.sort{cursor:pointer;user-select:none} th.sort:hover{color:var(--ink)} th.sort.on::after{content:" ▾"}
+  abbr[title]{text-decoration:underline dotted;cursor:help}
+  .report h1{font-size:22px;margin:0 0 4px} .report h2{font-size:16px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  .report .meta{color:var(--muted);font-size:13px} .report svg{width:100%;height:auto;display:block;margin:8px 0}
+  .report table{font-size:12.5px} .report td,.report th{padding:5px 8px}
+  #craneResult td:first-child{min-width:190px} #craneResult td:last-child{min-width:120px}
+  .catfilter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} .catfilter input,.catfilter select{max-width:260px}
+  @media (max-width:760px){ .sumbar{top:auto;position:static;padding:8px 12px} }
+  @media print{ .sumbar{display:none!important} .report{border:none;box-shadow:none;padding:0} .report h2{break-after:avoid} .report svg{break-inside:avoid} }
+  @media print{.zoombar{display:none}}
+  @media print{
+    @page{size:A4 landscape;margin:10mm}
+    .top,.docbar,.side,.noprint{display:none!important}
+    body{background:#fff}
+    .layout{display:block;padding:0}
+    .card,.kpi{box-shadow:none;border:none;padding:0;margin-bottom:8px}
+    details.more{display:block} details.more>*{display:block}
+  }
+</style>
+<style id="cad">
+/* Инженерный (САПР) облик: панель свойств слева, лист с чертежом в центре, панель результатов снизу, строка состояния */
+:root{--cad-bg:#dfe3e8;--cad-panel:#f4f6f8;--cad-head:#e4e8ed;--cad-line:#c3cad3;--cad-ink:#1c232b;--cad-mut:#5d6873;--cad-acc:#1e6fd9;--cad-acc-bg:#e3eefc;--cad-dark:#2b3138}
+body.app{font-size:12.5px;background:var(--cad-bg)}
+body.app .top{height:34px;background:var(--cad-dark);padding:0 10px;gap:14px}
+body.app .brand{font-size:13px} body.app .brand i{background:#f2b705;width:8px;height:8px}
+body.app .tabs button{font-size:12.5px;padding:0 12px;border-bottom-width:2px}
+body.app .tabs button.active{border-bottom-color:#5aa0ff} body.app .tabs button b{display:none}
+body.app .docbar{padding:4px 10px;gap:6px;background:var(--cad-head);border-bottom:1px solid var(--cad-line)}
+body.app .docbar select,body.app .btn{height:26px;font-size:12px;border-radius:3px;padding:0 8px}
+body.app .btn.primary{background:var(--cad-acc);border-color:var(--cad-acc);color:#fff}
+body.app .savestate{font-size:11px}
+body.app #sumbar{display:none}
+/* рабочее пространство */
+#tabWork{display:grid;grid-template-columns:310px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 250px;height:calc(100vh - 34px - 35px - 24px);gap:1px;background:var(--cad-line)}
+#tabWork.hidden{display:none}
+.ws-props{grid-row:1 / span 2;background:var(--cad-panel);overflow-y:auto}
+.ws-props .ptitle,.ws-canvas .vbar,.ws-dock .dbar{display:flex;align-items:center;gap:2px;height:28px;padding:0 8px;background:var(--cad-head);border-bottom:1px solid var(--cad-line);font-weight:600;font-size:11.5px;color:var(--cad-mut);text-transform:none}
+.ws-props form.side{position:static;max-height:none;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+.ws-props .sec{border-bottom:1px solid var(--cad-line);counter-increment:sec}
+.ws-props{counter-reset:sec}
+.ws-props .sec>summary{padding:6px 8px;font-size:12px;background:#eaedf1;font-weight:600}
+.ws-props .sec>summary::before{content:counter(sec);display:inline-grid;place-items:center;width:17px;height:17px;border-radius:3px;background:var(--cad-dark);color:#fff;font-size:10.5px;margin-right:4px}
+.ws-props .sec .body{padding:2px 0 4px;gap:0}
+.ws-props label{display:grid;grid-template-columns:minmax(0,1fr) 118px;align-items:center;gap:6px;padding:2px 8px;font-size:12px;color:var(--cad-ink);font-weight:400;border-bottom:1px solid #e6e9ed}
+.ws-props label:hover{background:#eef3fb}
+.ws-props .row{display:block}
+.ws-props input,.ws-props select,.ws-props textarea{height:24px;font-size:12px;border-radius:2px;padding:0 6px;border:1px solid #b9c1ca;background:#fff}
+.ws-props textarea{height:44px;grid-column:1 / -1}
+.ws-props input[type=number],.ws-props .u input{text-align:right;padding-right:22px;font-variant-numeric:tabular-nums}
+.ws-props .u i{right:6px;font-size:11px}
+.ws-props .hint{display:none}
+.ws-props .seg{padding:1px;border-radius:2px} .ws-props .seg button{height:20px;font-size:11.5px;border-radius:2px}
+.ws-props input:focus,.ws-props select:focus{outline:none;border-color:var(--cad-acc);box-shadow:0 0 0 2px var(--cad-acc-bg)}
+.ws-props label:has(textarea){grid-template-columns:1fr}
+/* лист */
+.ws-canvas{background:#7b8591;display:flex;flex-direction:column;min-height:0}
+.ws-canvas .vbar button,.ws-dock .dbar button{height:22px;border:1px solid transparent;background:none;border-radius:3px;padding:0 10px;font:500 12px Inter,system-ui,sans-serif;color:var(--cad-mut);cursor:pointer}
+.ws-canvas .vbar button.on,.ws-dock .dbar button.on{background:#fff;border-color:var(--cad-line);color:var(--cad-ink)}
+.ws-canvas .vbar .sp{flex:1}
+.ws-sheet{flex:1;overflow:auto;padding:14px;display:flex;justify-content:center;align-items:flex-start}
+.ws-sheet>div{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);width:100%;max-width:1200px;position:relative}
+#tabWork .ws-sheet svg{max-height:calc(100vh - 34px - 35px - 24px - 250px - 28px - 34px);width:100%}
+.ws-sheet>div.hidden{display:none}
+.ws-sheet svg{width:100%;height:auto;display:block}
+#sitePlan{max-width:none!important}
+/* нижняя панель */
+.ws-dock{background:var(--cad-panel);display:flex;flex-direction:column;min-height:0}
+.ws-dock .dpane{flex:1;overflow:auto;padding:6px 10px}
+.ws-dock .dpane.hidden{display:none}
+.ws-dock .card{border:0;box-shadow:none;padding:0;background:transparent}
+.ws-dock table{font-size:12px} .ws-dock th,.ws-dock td{padding:4px 8px} .ws-dock th{background:#e9edf1;position:sticky;top:0;z-index:1}
+.ws-dock .h2{font-size:12px;margin:2px 0 6px}
+.ws-dock .disclaimer{font-size:11px}
+.ws-dock tr.sel td{background:var(--cad-acc-bg)!important} .ws-dock tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--cad-acc)}
+.ws-dock .chip{border-radius:3px;font-size:11px}
+.ws-dock details.more>summary{font-size:12px}
+.dbar .badge{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:8px;background:#b45309;color:#fff;font-size:10px;margin-left:4px;padding:0 4px}
+.dbar .badge.err{background:#b91c1c}
+/* строка состояния */
+.statusbar{position:fixed;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;gap:18px;padding:0 10px;background:var(--cad-dark);color:#c9d1d9;font-size:11.5px;z-index:6}
+.statusbar b{color:#fff;font-weight:600} .statusbar .st{padding:1px 8px;border-radius:3px;font-weight:600}
+.statusbar .st.ok{background:#166534;color:#fff} .statusbar .st.warn{background:#b45309;color:#fff} .statusbar .st.err{background:#b91c1c;color:#fff}
+.statusbar .sp{flex:1}
+body:not(.app) .statusbar{display:none}
+body.app .zoombar button{width:26px;height:26px;border-radius:3px;font-size:14px} body.app .zoombar button.rs{font-size:11px}
+@media (max-width:900px){
+  #tabWork{display:block;height:auto;background:transparent}
+  .ws-props{max-height:none} .ws-dock{min-height:300px} .ws-sheet{padding:8px}
+  .statusbar{position:static;height:auto;flex-wrap:wrap;padding:6px 10px}
+}
+@media print{.statusbar,.ws-props,.ws-dock,.vbar{display:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Строповка <span>и подбор крана</span></div>
+  <nav class="tabs"><button data-tab="tabScheme" class="active"><b>1</b>Груз и строповка</button><button data-tab="tabCrane"><b>2</b>Подбор крана</button><button data-tab="tabReport"><b>3</b>Отчёт</button><span class="tabsep"></span><button data-tab="tabCatalog" class="aux">Справочник</button><button data-tab="tabMethod" class="aux">Методика</button></nav>
+</header>
+<div class="docbar" id="docbar">
+  <select id="schemeList" title="Схема"></select>
+  <button id="btnSave" class="btn primary hidden">Сохранить</button>
+  <div class="menu">
+    <button class="btn" id="btnMenu" aria-haspopup="true">Ещё ▾</button>
+    <div class="menu-list hidden" id="menuList">
+      <button id="btnNew">Новая схема</button>
+      <button id="btnDup">Сделать копию</button>
+      <hr>
+      <button id="btnImport">Импорт из JSON…</button>
+      <button id="btnExport">Экспорт всех схем в JSON</button>
+      <button id="btnSvg">Чертёж в SVG</button>
+      <button id="btnPrint">Печать / PDF</button>
+      <hr>
+      <button id="btnDel" class="danger">Удалить</button>
+    </div>
+  </div>
+  <input id="fileImport" type="file" accept=".json,application/json" hidden>
+  <span class="savestate" id="saveState"></span>
+</div>
+<div class="sumbar" id="sumbar"></div>
+
+<main id="tabScheme" class="tab layout">
+  <form class="side" id="form" autocomplete="off">
+    <details class="sec" open><summary>Груз</summary><div class="body">
+      <label>Наименование<input name="loadName"></label>
+      <label>Масса груза<span class="u"><input name="mass" type="number" step="0.01" min="0"><i>т</i></span></label>
+      <div class="row">
+        <label>Длина L<span class="u"><input name="L" type="number" step="0.01" min="1"><i>м</i></span></label>
+        <label>Ширина B<span class="u"><input name="B" type="number" step="0.01" min="1"><i>м</i></span></label>
+        <label>Высота H<span class="u"><input name="H" type="number" step="0.01" min="1"><i>м</i></span></label>
+      </div>
+    </div></details>
+
+    <details class="sec" open><summary>Строповка</summary><div class="body">
+      <label>Количество ветвей<div class="seg" id="legsSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div>
+        <select name="legs" hidden><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label>Тип стропа<select name="slingType"><option value="rope">Канатный (СК)</option><option value="chain">Цепной (СЦ)</option><option value="textile">Текстильный (СТ)</option></select></label>
+      <div class="row">
+        <label>От левого торца a₁<span class="u"><input name="a1" type="number" step="0.01" min="0"><i>м</i></span></label>
+        <label>От правого a₂<span class="u"><input name="a2" type="number" step="0.01" min="0"><i>м</i></span></label>
+      </div>
+      <label>Отступ от боковой грани b<span class="u"><input name="b" type="number" step="0.01" min="0"><i>м</i></span></label>
+      <label>Высота точек строповки<span class="u"><input name="za" type="number" step="0.01" min="0"><i>м</i></span></label>
+      <label>Что задаём<select name="lengthMode"><option value="leg">Длину ветви</option><option value="hook">Высоту крюка над точками</option></select></label>
+      <label id="lblLeg">Длина ветви<span class="u"><input name="legLength" type="number" step="0.05" min="1"><i>м</i></span></label>
+      <label id="lblHook">Высота крюка над точками<span class="u"><input name="hookHeight" type="number" step="0.05" min="1"><i>м</i></span></label>
+    </div></details>
+
+    <details class="sec"><summary>Центр тяжести <small id="cogNote"></small></summary><div class="body">
+      <p class="hint">Смещение ЦТ от геометрического центра груза в плане.</p>
+      <div class="row">
+        <label>По длине<span class="u"><input name="dx" type="number" step="0.01"><i>м</i></span></label>
+        <label>По ширине<span class="u"><input name="dy" type="number" step="0.01"><i>м</i></span></label>
+      </div>
+      <label>Высота ЦТ от низа груза<span class="u"><input name="zc" type="number" step="0.01" min="0"><i>м</i></span></label>
+    </div></details>
+
+    <details class="sec"><summary>Оснастка и запас</summary><div class="body">
+      <label>Масса оснастки<span class="u"><input name="riggingMass" type="number" step="0.01" min="0"><i>т</i></span></label>
+      <label>Коэффициент запаса прочности<input name="safety" type="number" step="0.5" min="1"></label>
+      <p class="hint">По умолчанию: канат — 6, цепь — 4, текстиль — 7. Сверяйте с нормами и паспортом стропа.</p>
+    </div></details>
+
+    <details class="sec"><summary>Документ</summary><div class="body">
+      <label>Название схемы<input name="title"></label>
+      <div class="row"><label>Разработал<input name="author"></label><label>Дата<input name="date" type="date"></label></div>
+      <label>Примечания<textarea name="notes" placeholder="Например: строповать за монтажные петли, использовать оттяжки"></textarea></label>
+    </div></details>
+  </form>
+
+  <div class="content">
+    <div class="kpis" id="kpis"></div>
+    <div class="alerts" id="alerts"></div>
+    <div class="card" id="drawing"></div>
+    <details class="card more noprint-off"><summary>Подробный расчёт и усилия по ветвям</summary>
+      <div class="grid2"><div id="summary"></div><div id="legsTable"></div></div>
+    </details>
+  </div>
+</main>
+
+<section id="tabCrane" class="tab layout hidden">
+  <form class="side" id="craneForm" autocomplete="off">
+    <details class="sec" open><summary>Положение груза</summary><div class="body">
+      <label>Рабочий вылет R<span class="u"><input name="radius" type="number" step="0.5" min="0"><i>м</i></span></label>
+      <label>Груз подаётся<select name="side"><option value="side">сбоку крана</option><option value="rear">сзади крана</option></select></label>
+      <label>Мин. расстояние от груза до крана<span class="u"><input name="loadGap" type="number" step="0.1" min="0"><i>м</i></span></label>
+      <p class="hint">Расстояние считается от края груза до габарита крана в плане (шасси и выдвинутые опоры). Для каждого крана — свой минимальный вылет.</p>
+    </div></details>
+    <details class="sec" open><summary>Высота подъёма</summary><div class="body">
+      <label>Отметка низа груза над стоянкой крана<span class="u"><input name="elev" type="number" step="0.1"><i>м</i></span></label>
+      <label>Запас по высоте<span class="u"><input name="hReserve" type="number" step="0.1" min="0"><i>м</i></span></label>
+      <p class="hint">Нужная высота крюка = отметка + высота строповки из схемы + запас.</p>
+    </div></details>
+    <details class="sec" open><summary>Масса на крюке</summary><div class="body">
+      <label>Груз с оснасткой (из схемы)<span class="u"><input name="qLoad" readonly><i>т</i></span></label>
+      <label>Крюковая подвеска<span class="u"><input name="hookBlock" type="number" step="0.05" min="0"><i>т</i></span></label>
+      <label>Запас по грузоподъёмности<span class="u"><input name="reserve" type="number" step="1" min="0"><i>%</i></span></label>
+    </div></details>
+    <details class="sec"><summary>Ветер и снег <small id="wsNote"></small></summary><div class="body">
+      <label>Учитывать ветер<select name="wOn"><option value="no">нет — не проверять</option><option value="yes">да — проверить допустимый ветер</option></select></label>
+      <p class="hint">По СП РК EN 1991-1-4 и EN 1991-1-3 с НП РК. Допустимый ветер для груза — по EN 13000.</p>
+      <div class="row">
+        <label>Ветровой район<select name="wZone"><option value="">—</option><option value="I">I — 20 м/с</option><option value="II">II — 25 м/с</option><option value="III">III — 30 м/с</option><option value="IV">IV — 35 м/с</option><option value="V">V — 40 м/с</option><option value="VI">VI — 45 м/с</option><option value="VII">VII — 50 м/с</option></select></label>
+        <label>Местность<select name="wTerr"><option value="0">0 — море, побережье</option><option value="1">I — плоская, без преград</option><option value="2">II — открытая, отд. преграды</option><option value="3">III — застройка, лес</option><option value="4">IV — плотная застройка</option></select></label>
+      </div>
+      <label>Допустимый ветер по паспорту крана v_max (порыв)<span class="u"><input name="vMax" type="number" step="0.1" min="0"><i>м/с</i></span></label>
+      <label>Ожидаемый ветер при работе (порыв на 10 м)<span class="u"><input name="vWork" type="number" step="0.5" min="0"><i>м/с</i></span></label>
+      <div class="row">
+        <label>Парусность груза A<span class="u"><input name="windA" type="number" step="0.1" min="0"><i>м²</i></span></label>
+        <label>Коэф. c_w<span class="u"><input name="cw" type="number" step="0.1" min="0"><i></i></span></label>
+      </div>
+      <p class="hint">A = 0 — берётся наибольшая боковая грань груза из схемы. c_w: 1,2 — компактный груз (EN 13000), 1,6–2,0 — плоские щиты, панели.</p>
+      <label>Снеговой район<select name="sZone"><option value="">нет снега на грузе</option><option value="I">I — 0,8 кПа</option><option value="II">II — 1,2 кПа</option><option value="III">III — 1,5 кПа</option><option value="IV">IV — 1,8 кПа</option><option value="V">V — 2,4 кПа</option><option value="VI">VI — 3,2 кПа</option><option value="VII">VII — 4,0 кПа</option><option value="VIII">VIII — 4,8 кПа</option><option value="IX">IX — 5,6 кПа</option></select></label>
+      <label>Местность для снега (Ce)<select name="sEnv"><option value="0.8">открытая, обдуваемая — 0,8</option><option value="1">обычная — 1,0</option><option value="1.2">закрытая — 1,2</option></select></label>
+    </div></details>
+    <details class="sec"><summary>Площадка и тип крана</summary><div class="body">
+      <label>Тип крана<select name="ctype"><option value="all">Любой</option><option value="truck">Автокран</option><option value="allterrain">Вездеходный (AT)</option><option value="crawler">Гусеничный</option></select></label>
+      <div class="row">
+        <label>Ширина под опоры<span class="u"><input name="padW" type="number" step="0.1" min="0"><i>м</i></span></label>
+        <label>Длина под опоры<span class="u"><input name="padL" type="number" step="0.1" min="0"><i>м</i></span></label>
+      </div>
+      <p class="hint">0 — без ограничения.</p>
+    </div></details>
+  </form>
+  <div class="content">
+    <div class="kpis" id="craneKpis"></div>
+    <div class="alerts" id="craneAlerts"></div>
+    <div class="card" id="craneResult"></div>
+    <details class="card more" open><summary>Чертежи выбранного крана: разрез, план площадки, габариты</summary>
+      <div class="h2">Разрез</div><div id="craneDrawing"></div>
+      <div class="h2" style="margin-top:16px">План площадки <span class="sub">— габариты крана и опор в масштабе</span></div><div id="sitePlan" style="max-width:900px"></div>
+      <div class="h2" style="margin-top:16px">Кран — габариты</div><div id="craneCloseup"></div>
+    </details>
+    <details class="card more" id="wsBox"><summary>Ветер и снег</summary><div id="windSnow"></div></details>
+  </div>
+</section>
+
+<div id="modal" class="modal hidden">
+  <div class="card" style="width:min(720px,100%)"><h2></h2><p class="hint"></p>
+  <textarea readonly style="width:100%;min-height:260px;font:12px monospace"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end"><button class="btn copy" type="button">Копировать</button><button class="btn close" type="button">Закрыть</button></div></div>
+</div>
+<section id="tabReport" class="tab hidden" style="padding:20px;max-width:1000px;margin:0 auto">
+  <div class="noprint" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+    <button class="btn primary" id="btnReportPrint" type="button">Печать / PDF</button>
+    <span class="hint">Отчёт собирается из шагов 1 и 2. Для приложения к ППР — печать на А4 из файловой версии программы.</span>
+  </div>
+  <article class="card report" id="reportBody"></article>
+</section>
+<section id="tabMethod" class="tab hidden" style="padding:20px;max-width:980px;margin:0 auto">
+  <article class="card doc" id="methodBody"><h1 id="методика-расчёта">Методика расчёта</h1>
+<p>Документ описывает, как программа «Строповка и подбор крана» выполняет вычисления: какие формулы используются, какие допущения приняты и откуда берутся данные. Все формулы соответствуют коду программы (<code>index.html</code>, функции <code>compute</code>, <code>selectCranes</code>, <code>capAt</code>, <code>hookH</code>, <code>gapToCrane</code>).</p>
+<blockquote>
+<p><strong>Важно.</strong> Расчёт ориентировочный. Окончательная схема строповки и выбор крана утверждаются в составе ППР / технологической карты ответственным специалистом с учётом паспортов крана и грузозахватных приспособлений и действующих норм.</p>
+</blockquote>
+<hr />
+<h2 id="содержание">Содержание</h2>
+<ol>
+<li><a href="#1-обозначения-и-единицы">Обозначения и единицы</a></li>
+<li><a href="#2-расчёт-схемы-строповки">Расчёт схемы строповки</a></li>
+<li><a href="#3-проверки-схемы-строповки">Проверки схемы строповки</a></li>
+<li><a href="#4-подбор-стропа">Подбор стропа</a></li>
+<li><a href="#5-подбор-крана">Подбор крана</a></li>
+<li><a href="#6-зазор-между-грузом-и-краном">Зазор между грузом и краном</a></li>
+<li><a href="#7-база-кранов-откуда-данные">База кранов: откуда данные</a></li>
+<li><a href="#8-сквозной-пример">Сквозной пример</a></li>
+<li><a href="#9-допущения-и-ограничения">Допущения и ограничения</a></li>
+<li><a href="#10-ветер-и-снег">Ветер и снег</a></li>
+</ol>
+<hr />
+<h2 id="1-обозначения-и-единицы">1. Обозначения и единицы</h2>
+<table>
+<thead>
+<tr>
+<th>Обозначение</th>
+<th>Смысл</th>
+<th>Единицы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>m</td>
+<td>масса груза</td>
+<td>т</td>
+</tr>
+<tr>
+<td>m_осн</td>
+<td>масса строповочной оснастки (траверса, скобы и т. п.)</td>
+<td>т</td>
+</tr>
+<tr>
+<td>Q</td>
+<td>масса груза с оснасткой: Q = m + m_осн</td>
+<td>т</td>
+</tr>
+<tr>
+<td>g</td>
+<td>ускорение свободного падения, принято <strong>9,81</strong></td>
+<td>м/с²</td>
+</tr>
+<tr>
+<td>W</td>
+<td>вес груза с оснасткой: W = Q · g</td>
+<td>кН</td>
+</tr>
+<tr>
+<td>L, B, H</td>
+<td>длина, ширина, высота груза</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>Δx, Δy</td>
+<td>смещение центра тяжести (ЦТ) от геометрического центра в плане</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>z_ЦТ</td>
+<td>высота ЦТ от низа груза</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>z_т</td>
+<td>высота точек строповки от низа груза</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>a₁, a₂</td>
+<td>расстояние от левого / правого торца до точек строповки</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>b</td>
+<td>отступ точек строповки от продольной грани (3 и 4 ветви)</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>n</td>
+<td>число ветвей стропа</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ℓ</td>
+<td>длина ветви</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>h</td>
+<td>высота крюка над плоскостью точек строповки</td>
+<td>мм</td>
+</tr>
+<tr>
+<td>α</td>
+<td>угол ветви к вертикали</td>
+<td>°</td>
+</tr>
+<tr>
+<td>T_i</td>
+<td>усилие в ветви i</td>
+<td>кН</td>
+</tr>
+<tr>
+<td>S</td>
+<td>расчётное усилие в ветви</td>
+<td>кН</td>
+</tr>
+<tr>
+<td>k</td>
+<td>коэффициент запаса прочности стропа</td>
+<td>—</td>
+</tr>
+<tr>
+<td>R</td>
+<td>вылет крана (от оси вращения до оси крюка)</td>
+<td>м</td>
+</tr>
+</tbody>
+</table>
+<p>Числа в интерфейсе — с десятичной запятой; в документе формулы записаны с точкой там, где это код.</p>
+<hr />
+<h2 id="2-расчёт-схемы-строповки">2. Расчёт схемы строповки</h2>
+<h3 id="21-вес">2.1. Вес</h3>
+<pre><code>Q = m + m_осн                [т]
+W = Q · 9,81                 [кН]
+</code></pre>
+<h3 id="22-система-координат">2.2. Система координат</h3>
+<p>Ось x — вдоль длины груза (0…L), ось y — поперёк (0…B), ось z — вверх от низа груза. Положение ЦТ в плане:</p>
+<pre><code>x_ЦТ = L/2 + Δx
+y_ЦТ = B/2 + Δy
+</code></pre>
+<p>Крюк всегда находится <strong>над центром тяжести</strong> (груз висит устойчиво только так): x_крюка = x_ЦТ, y_крюка = y_ЦТ.</p>
+<h3 id="23-точки-строповки">2.3. Точки строповки</h3>
+<p>Все точки лежат на высоте z_т.</p>
+<table>
+<thead>
+<tr>
+<th>n</th>
+<th>Координаты точек (x, y)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>(x_ЦТ, y_ЦТ) — над ЦТ</td>
+</tr>
+<tr>
+<td>2</td>
+<td>(a₁, B/2), (L − a₂, B/2)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(a₁, b), (a₁, B − b), (L − a₂, B/2)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>(a₁, b), (L − a₂, b), (L − a₂, B − b), (a₁, B − b)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-геометрия-ветвей">2.4. Геометрия ветвей</h3>
+<p>Горизонтальное расстояние от оси крюка до точки i:</p>
+<pre><code>d_i = √[(x_i − x_ЦТ)² + (y_i − y_ЦТ)²]
+d_max = max(d_i)
+</code></pre>
+<p>Высота крюка над точками строповки (два режима):</p>
+<ul>
+<li>задана длина ветви ℓ: самая дальняя ветвь натянута на полную длину
+  <code>h = √(ℓ² − d_max²)        (если ℓ ≤ d_max — ошибка: ветвь короче расстояния до точки)</code></li>
+<li>задана высота крюка h — используется напрямую.</li>
+</ul>
+<p>Для каждой ветви:</p>
+<pre><code>ℓ_i = √(d_i² + h²)                         — требуемая длина ветви
+α_i = arctg(d_i / h)                       — угол к вертикали
+u_i = ((x_ЦТ − x_i), (y_ЦТ − y_i), h) / ℓ_i — единичный вектор от точки к крюку
+</code></pre>
+<p>Если требуемые длины ветвей различаются более чем на 20 мм, выдаётся предупреждение (нужны укорачиватели или стропы разной длины).</p>
+<h3 id="25-усилия-в-ветвях">2.5. Усилия в ветвях</h3>
+<p>Равновесие груза: сумма усилий в ветвях уравновешивает вес</p>
+<pre><code>Σ T_i · u_i = (0, 0, W)
+</code></pre>
+<p><strong>1 ветвь:</strong></p>
+<pre><code>T₁ = W,   S = W
+</code></pre>
+<p><strong>2 ветви</strong> (решение в вертикальной плоскости ветвей). Плечи от оси крюка:</p>
+<pre><code>d₁ = x_ЦТ − a₁
+d₂ = (L − a₂) − x_ЦТ
+</code></pre>
+<p>Горизонтальные составляющие ветвей равны (H), вертикальные дают W:</p>
+<pre><code>H  = W / [ h · (1/d₁ + 1/d₂) ]
+T₁ = H · ℓ₁ / d₁
+T₂ = H · ℓ₂ / d₂
+S  = max(T₁, T₂)
+</code></pre>
+<p>При смещённом ЦТ ветви нагружены неравномерно — формула это учитывает.</p>
+<p><strong>3 ветви</strong> — статически определимая задача: система из трёх уравнений равновесия (по x, y, z) с тремя неизвестными T₁, T₂, T₃ решается методом Гаусса с выбором главного элемента.</p>
+<pre><code>S = max(T₁, T₂, T₃)
+</code></pre>
+<p><strong>4 ветви</strong> — задача статически неопределима (4 неизвестных, 3 уравнения): реальное распределение зависит от точности длин ветвей. Программа считает два значения и берёт большее:</p>
+<ol>
+<li>Распределение при идеально равных условиях (решение с минимальной нормой):
+   <code>T = Aᵀ · (A · Aᵀ)⁻¹ · (0, 0, W)ᵀ,   где столбцы A — векторы u_i</code>
+   Эти значения показываются в таблице ветвей.</li>
+<li>Нормативный подход: из-за неравномерности нагрузку воспринимают <strong>3 ветви из 4</strong>:
+   <code>S_норм = W / (3 · cos α_max)</code></li>
+</ol>
+<pre><code>S = max(S_норм, max T_i)
+</code></pre>
+<p>Если в какой-либо ветви получено T_i &lt; 0 (сжатие), схема признаётся неустойчивой.</p>
+<h3 id="26-угол-между-ветвями">2.6. Угол между ветвями</h3>
+<p>Для всех пар ветвей:</p>
+<pre><code>β_ij = arccos(u_i · u_j)
+β_max = max(β_ij)
+</code></pre>
+<p>Для 4 ветвей максимальный угол — между диагонально противоположными ветвями.</p>
+<hr />
+<h2 id="3-проверки-схемы-строповки">3. Проверки схемы строповки</h2>
+<table>
+<thead>
+<tr>
+<th>Проверка</th>
+<th>Условие</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Угол между ветвями</td>
+<td>β_max &gt; 120°</td>
+<td>✖ ошибка — строповка недопустима</td>
+</tr>
+<tr>
+<td></td>
+<td>90° &lt; β_max ≤ 120°</td>
+<td>⚠ предупреждение — как правило, не допускается без расчёта</td>
+</tr>
+<tr>
+<td>ЦТ внутри пролёта (2 ветви)</td>
+<td>a₁ &lt; x_ЦТ &lt; L − a₂</td>
+<td>иначе ✖ — груз опрокинется</td>
+</tr>
+<tr>
+<td>ЦТ на оси строповки (2 ветви)</td>
+<td>|Δy| ≤ 1 мм</td>
+<td>иначе ⚠ — груз будет крениться</td>
+</tr>
+<tr>
+<td>ЦТ внутри контура точек (3–4 ветви)</td>
+<td>проекция ЦТ внутри многоугольника точек (метод луча)</td>
+<td>иначе ✖ — груз опрокинется</td>
+</tr>
+<tr>
+<td>Точки строповки выше ЦТ</td>
+<td>z_т ≥ z_ЦТ</td>
+<td>иначе ⚠ — риск опрокидывания</td>
+</tr>
+<tr>
+<td>Точки не перекрываются</td>
+<td>a₁ + a₂ &lt; L; 2b &lt; B</td>
+<td>иначе ✖</td>
+</tr>
+<tr>
+<td>Длина ветви достаточна</td>
+<td>ℓ &gt; d_max</td>
+<td>иначе ✖</td>
+</tr>
+<tr>
+<td>Нет сжатых ветвей</td>
+<td>T_i ≥ 0</td>
+<td>иначе ✖</td>
+</tr>
+<tr>
+<td>Одинаковые длины ветвей</td>
+<td>max ℓ_i − min ℓ_i ≤ 20 мм</td>
+<td>иначе ⚠ — нужны укорачиватели</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-подбор-стропа">4. Подбор стропа</h2>
+<h3 id="41-коэффициент-запаса-прочности-k-по-умолчанию">4.1. Коэффициент запаса прочности k (по умолчанию)</h3>
+<table>
+<thead>
+<tr>
+<th>Тип стропа</th>
+<th>k</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Канатный (СК)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Цепной (СЦ)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Текстильный (СТ)</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<p>Значение можно изменить в форме. Сверяйте с действующими нормами и паспортом стропа.</p>
+<h3 id="42-требования-к-ветви">4.2. Требования к ветви</h3>
+<pre><code>Грузоподъёмность ветви:     WLL = S / 9,81          [т]
+Разрывное усилие ветви:     F   = S · k             [кН]
+</code></pre>
+<h3 id="43-номинальная-грузоподъёмность-многоветвевого-стропа">4.3. Номинальная грузоподъёмность многоветвевого стропа</h3>
+<p>Номинальная грузоподъёмность многоветвевого стропа указывается при угле между ветвями до 90° (α ≤ 45°). Число «работающих» ветвей n_эф: 1 → 1, 2 → 2, 3 и 4 → 3.</p>
+<pre><code>1 ветвь:   Q_ном ≥ WLL
+2–4 ветви: Q_ном ≥ WLL · n_эф · cos 45°
+</code></pre>
+<p>Q_ном выбирается как ближайшее большее из ряда:</p>
+<p>0,32 · 0,4 · 0,5 · 0,63 · 0,8 · 1 · 1,25 · 1,6 · 2 · 2,5 · 3,2 · 4 · 5 · 6,3 · 8 · 10 · 12,5 · 16 · 20 · 25 · 32 · 40 · 50 т</p>
+<p>Обозначение стропа: <code>{n}{тип}-{Q_ном}/{длина}</code>, где длина — максимальная требуемая длина ветви, округлённая вверх до 100 мм. Пример: <code>4СК-5,0/5000</code>.</p>
+<p>Если β_max &gt; 90°, программа предупреждает: грузоподъёмность стропа нужно подбирать по паспорту с учётом фактического угла.</p>
+<hr />
+<h2 id="5-подбор-крана">5. Подбор крана</h2>
+<h3 id="51-нагрузка-на-крюк">5.1. Нагрузка на крюк</h3>
+<pre><code>Q_крюк = Q + m_подвески                     [т]  — фактическая масса на крюке
+Q_треб = Q_крюк · (1 + запас% / 100)        [т]  — с запасом по грузоподъёмности
+</code></pre>
+<h3 id="52-требуемая-высота-крюка">5.2. Требуемая высота крюка</h3>
+<p>Высота крюка над низом груза берётся из схемы строповки:</p>
+<pre><code>h_стр = (z_т + h) / 1000                    [м]
+H_треб = отметка_низа_груза + h_стр + запас_по_высоте     [м]
+</code></pre>
+<h3 id="53-грузоподъёмность-по-таблице-гвх">5.3. Грузоподъёмность по таблице ГВХ</h3>
+<p>Для каждой длины стрелы L_с в базе хранится набор точек (R_j, q_j) — вылет и грузоподъёмность. Грузоподъёмность на вылете R:</p>
+<pre><code>R &lt; R_первая  или  R &gt; R_последняя  →  работа запрещена (вне таблицы)
+R = R_j                             →  q = q_j
+R_j &lt; R &lt; R_(j+1)                   →  q = min(q_j, q_(j+1))    — берётся меньшее
+</code></pre>
+<p>Интерполяция между длинами стрелы <strong>не выполняется</strong>: подбор идёт только по тем длинам, которые есть в таблице. Это консервативное правило, принятое в документации производителей.</p>
+<h3 id="54-высота-крюка-векторная-геометрия-стрелы">5.4. Высота крюка — векторная геометрия стрелы</h3>
+<p>Стрела моделируется отрезком от шарнира пяты до оголовка:</p>
+<pre><code>h_крюка(L_с, R) = z_пяты + √[ (L_с + Δ_оголовка)² − (R − x_пяты)² ]
+угол стрелы    = arccos[ (R − x_пяты) / (L_с + Δ_оголовка) ]
+</code></pre>
+<p>Параметры «эффективной» геометрии (одинаковы для всех кранов базы):</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Значение</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x_пяты</td>
+<td>−1,7 м</td>
+<td>шарнир пяты за осью вращения</td>
+</tr>
+<tr>
+<td>z_пяты</td>
+<td>1,0 м</td>
+<td>эффективная высота (учитывает свес крюковой подвески)</td>
+</tr>
+<tr>
+<td>Δ_оголовка</td>
+<td>+0,5 м</td>
+<td>оголовок дальше номинальной длины стрелы</td>
+</tr>
+</tbody>
+</table>
+<p>Параметры подобраны по 45 точкам графика ГВХ крана КС-55713-1В-1 (вылет и высота каждой точки известны); средняя ошибка ≈ 0,16 м. Для остальных кранов точность оценивается в ±0,5 м.</p>
+<p><strong>Гусеничные краны</strong> (решётчатая стрела) используют свои ориентировочные параметры: x_пяты = +1,0 м, z_пяты = 2,5 м, Δ_оголовка = 0; точность высоты крюка ±2 м.</p>
+<p><strong>Основная стрела + маневровый гусек</strong> (SANY SCC4500A, режим LJDB). Основная стрела закреплена под углом θ (65°, 75° или 85°), гусек длиной J меняет вылет. Сначала находится оголовок основной стрелы, затем — высота конца гуська:</p>
+<pre><code>x_оголовка = x_пяты + (L_с + Δ_оголовка) · cos θ
+z_оголовка = z_пяты + (L_с + Δ_оголовка) · sin θ
+h_крюка    = z_оголовка + √[ J² − (R − x_оголовка)² ]      (если 0 ≤ R − x_оголовка ≤ J)
+</code></pre>
+<p>Каждая комбинация «длина стрелы + длина гуська + угол стрелы» — отдельная строка таблицы ГВХ. Подбор перебирает комбинации по возрастанию суммарной длины (стрела + гусек), при равной длине — от большего угла к меньшему.</p>
+<h3 id="55-выбор-стрелы-и-крана">5.5. Выбор стрелы и крана</h3>
+<p>Для каждого крана перебираются длины стрелы по возрастанию; выбирается <strong>первая (самая короткая)</strong> стрела, для которой одновременно:</p>
+<pre><code>q(L_с, R) ≥ Q_треб
+h_крюка(L_с, R) ≥ H_треб
+</code></pre>
+<p>Дополнительно проверяется:
+- зазор между грузом и краном (раздел 6);
+- опорный контур помещается на площадке: ширина опор ≤ ширины площадки, длина опор ≤ длины площадки (если ограничения заданы).</p>
+<p>Загрузка крана:</p>
+<pre><code>Загрузка = Q_крюк / q(L_с, R) · 100 %
+</code></pre>
+<p><strong>Варианты сборки.</strong> Если у крана несколько таблиц ГВХ для разных сборок (у SANY SCC4500A — 18 вариантов: противовес суперлифта 0/50/100/150/200/250 т × радиус 11/13/15 м), варианты перебираются <strong>от лёгкого к тяжёлому</strong>: сначала меньший противовес, при равном — меньший радиус. Выбирается первый вариант, в котором кран проходит с загрузкой ≤ 90 %; если такого нет — первый, в котором кран проходит вообще. Выбранная сборка указывается в результате подбора.</p>
+<p>Сортировка и рекомендация:
+1. Подходит, загрузка ≤ 90 % — «подходит».
+2. Подходит, загрузка &gt; 90 % — «на пределе».
+3. Не подходит — с указанием причины.</p>
+<p>Внутри групп — по возрастанию грузоподъёмности крана. <strong>Рекомендуется наименьший кран с загрузкой ≤ 90 %.</strong></p>
+<hr />
+<h2 id="6-зазор-между-грузом-и-краном">6. Зазор между грузом и краном</h2>
+<p>Программа не позволяет поставить груз на кран или ближе заданного расстояния к нему (по умолчанию <strong>2 м</strong>).</p>
+<h3 id="61-габарит-крана-в-плане">6.1. Габарит крана в плане</h3>
+<p>Ось вращения крана — в начале координат, груз подаётся по оси +x. Кран описывается двумя прямоугольниками: контур выдвинутых опор (L_оп × B_оп) и шасси (L_кр × B_кр).</p>
+<p><strong>Груз сбоку крана</strong> (шасси поперёк направления на груз):</p>
+<pre><code>опоры:  x ∈ [−B_оп/2, +B_оп/2],   y ∈ [−L_оп/2, +L_оп/2]
+шасси:  x ∈ [−B_кр/2, +B_кр/2],   y ∈ [−0,62·L_кр, +0,38·L_кр]
+</code></pre>
+<p><strong>Груз сзади крана</strong> (шасси вдоль направления на груз):</p>
+<pre><code>опоры:  x ∈ [−L_оп/2, +L_оп/2],      y ∈ [−B_оп/2, +B_оп/2]
+шасси:  x ∈ [−0,62·L_кр, +0,38·L_кр], y ∈ [−B_кр/2, +B_кр/2]
+</code></pre>
+<p>Коэффициент 0,62 — принятое положение оси вращения от передней части крана (в открытых данных не указывается; оценка).</p>
+<h3 id="62-груз-в-плане">6.2. Груз в плане</h3>
+<p>Груз ориентирован длиной вдоль стрелы:</p>
+<pre><code>x ∈ [R − L/2, R + L/2],   y ∈ [−B/2, +B/2]     (L, B — в метрах)
+</code></pre>
+<h3 id="63-расстояние-и-минимальный-вылет">6.3. Расстояние и минимальный вылет</h3>
+<p>Расстояние между двумя прямоугольниками:</p>
+<pre><code>dx = max(0, a.x0 − b.x1, b.x0 − a.x1)
+dy = max(0, a.y0 − b.y1, b.y0 − a.y1)
+dist = √(dx² + dy²)
+</code></pre>
+<p>Зазор до крана — минимум по прямоугольникам опор и шасси:</p>
+<pre><code>зазор(R) = min(dist(опоры, груз), dist(шасси, груз))
+</code></pre>
+<p>Условие: <strong>зазор(R) ≥ 2 м</strong>. Если зазор = 0, груз попадает на кран.</p>
+<p>Минимальный вылет R_min для каждого крана находится методом деления пополам (50 итераций на отрезке 0…120 м) из условия зазор(R_min) = 2 м. Поскольку габариты у кранов разные, R_min у каждого свой — он показан в колонке «Мин. вылет».</p>
+<p>Для подачи сбоку при обычных пропорциях это сводится к простой формуле:</p>
+<pre><code>R_min = max(B_оп, B_кр)/2 + 2 + L/2
+</code></pre>
+<hr />
+<h2 id="7-база-кранов-откуда-данные">7. База кранов: откуда данные</h2>
+<table>
+<thead>
+<tr>
+<th>Кран</th>
+<th>Источник</th>
+<th>Как получена таблица ГВХ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Галичанин КС-55713-1В-1 (25 т), КС-55729-1В-4 (32 т), КС-55721-1В (35 т), КС-65713-1 (50 т), КС-75721-6 (70 т), КС-84713-2 (100 т)</td>
+<td>gakz.ru — страницы моделей</td>
+<td>Характеристики — из таблиц сайта. Графики ГВХ оцифрованы: координаты точек найдены по пикселям (калибровка по сетке графика), подписи грузоподъёмности прочитаны с увеличенных фрагментов. Точность вылета ±0,2 м; дробные вылеты округлены вниз (в запас), вылеты в пределах ±0,1 м от целого — до целого.</td>
+</tr>
+<tr>
+<td>Liebherr LTM 1060-3.1 (60 т)</td>
+<td>Технические данные Liebherr (PDF)</td>
+<td>Таблица разобрана из текста PDF. Зона 360°, противовес 12,8 т, база 7,34 × 6,30 м. Колонка «стрела 10,3 м — только назад» исключена.</td>
+</tr>
+<tr>
+<td>SANY SCC4500A (450 т) — 18 вариантов сборки (суперлифт 0–250 т, радиус 11–15 м)</td>
+<td>Load Chart SCC4500A LJDB (PDF, 486 с.)</td>
+<td>Все 486 таблиц разобраны из текста PDF (41 407 точек; проверено: нет разрывов колонок, значения сверены выборочно с PDF). В базу внесены все 18 вариантов суперлифта × 27 сочетаний «стрела 36–84 м / угол 65–85°» × гусек 24–84 м. Противовес 140 т, на базе 50 т. Габариты — по чертежу из брошюры: гусеницы 10,38 × 8,865 м, хвостовой радиус 8,318 м.</td>
+</tr>
+<tr>
+<td>SANY SAC3000T8 (300 т, вездеходный, 8 осей) — 2 варианта: без суперлифта (T) и с суперлифтом (TS)</td>
+<td>Брошюра SANY SAC3000T8 (PDF)</td>
+<td>Таблицы T (стрела 13,8–81 м) и TS (44,7–81 м) разобраны из текста PDF. Зона 360°, противовес 90 т, опоры 9,47 × 8,3 м; габариты 16,36 × 3,0 × 4,0 м, хвостовой радиус 5,36 м. По брошюре грузоподъёмность указана с учётом крюка и строповки (программа дополнительно учитывает массу подвески — в запас). Значение 300* т на вылете 2,5 м (особые условия) не внесено.</td>
+</tr>
+<tr>
+<td>Liebherr LR 1300-2 с дерриком (300 т)</td>
+<td>Technical data sheet LR 1300-2 Derrick (PDF)</td>
+<td>Таблица основной стрелы 41–110 м разобрана из текста PDF. Конфигурация с подвесным противовесом 2–120 т (радиус 12,2–15,8 м), задний 74/104/124 т, на базе 57,2 т. Габариты — по чертежу LR 1300 от пользователя: гусеницы 9,65 × 8,0 м, хвостовой радиус 6,98 м.</td>
+</tr>
+</tbody>
+</table>
+<p>Для всех кранов используется зона работы <strong>360°</strong> (у автокранов — на максимальном опорном контуре). У автокранов гуськи в базу не внесены.</p>
+<blockquote>
+<p>Габарит гусеничного крана в плане — прямоугольник гусениц (длина × ширина по башмакам), ось вращения в центре. Для Liebherr LR 1300-2 размеры взяты с чертежа габаритов: гусеницы 9,65 × 8,0 м (башмаки 1200 мм), хвостовой радиус 6,98 м, пята стрелы 1,7 м впереди оси вращения на высоте 2,25 м. Для SANY SCC4500A — по чертежу габаритов из брошюры: гусеницы 10,382 × 8,865 м (колея 7,665 м, башмаки 1200 мм), хвостовой радиус 8,318 м, пята стрелы 1,06 м впереди оси вращения на высоте 2,59 м. Исходные данные и сборщик базы — в папке <code>data/</code> (<code>raw_*.json</code>, <code>build_cranes.py</code>, <code>README.md</code>).</p>
+</blockquote>
+<hr />
+<h2 id="8-сквозной-пример">8. Сквозной пример</h2>
+<p>Блок-контейнер: m = 5 т, оснастка 0,05 т; 6000 × 2400 × 2600 мм; ЦТ по центру; 4 ветви, канатный строп; a₁ = a₂ = 300 мм, b = 0; длина ветви 5000 мм.</p>
+<p><strong>Строповка</strong></p>
+<pre><code>Q = 5 + 0,05 = 5,05 т
+W = 5,05 · 9,81 = 49,54 кН
+
+Точки: (300; 0), (5700; 0), (5700; 2400), (300; 2400); ЦТ (3000; 1200)
+d = √(2700² + 1200²) = 2954,7 мм (одинаково для всех ветвей)
+h = √(5000² − 2954,7²) = 4033,6 мм
+α = arctg(2954,7 / 4033,6) = 36,2°
+β_max = 2 · 36,2 = 72,4°  (≤ 90° — допустимо)
+
+S_норм = 49,54 / (3 · cos 36,2°) = 49,54 / (3 · 0,807) = 20,5 кН
+Равное распределение: T_i = 49,54 / (4 · 0,807) = 15,4 кН
+S = max(20,5; 15,4) = 20,5 кН
+
+WLL = 20,5 / 9,81 = 2,09 т
+F   = 20,5 · 6 = 122,8 кН
+Q_ном ≥ 2,09 · 3 · 0,707 = 4,43 т  →  из ряда 5,0 т
+Строп: 4СК-5,0/5000
+</code></pre>
+<p><strong>Подбор крана</strong> — вылет R = 12 м, крюковая подвеска 0,4 т, отметка 0, запас по высоте 0,5 м, груз сбоку.</p>
+<pre><code>Q_крюк = 5,05 + 0,4 = 5,45 т
+h_стр  = (2600 + 4034) / 1000 = 6,63 м
+H_треб = 0 + 6,63 + 0,5 = 7,1 м
+</code></pre>
+<p>КС-55713-1В-1, стрела 16 м, вылет 12 м:</p>
+<pre><code>q = 5,45 т (точка таблицы)
+h_крюка = 1,0 + √[(16 + 0,5)² − (12 + 1,7)²] = 1,0 + √(272,25 − 187,69) = 10,2 м ≥ 7,1 м ✔
+Загрузка = 5,45 / 5,45 = 100 %  → «на пределе»
+</code></pre>
+<p>КС-65713-1, стрела 15 м, вылет 12 м:</p>
+<pre><code>q = 11,4 т,  загрузка = 5,45 / 11,4 = 48 %  → «подходит»  → рекомендуется
+</code></pre>
+<p>Зазор до крана КС-55713-1В-1 (опоры 5,85 × 6,30 м, ширина 2,55 м), груз сбоку:</p>
+<pre><code>Край крана по x = max(6,30; 2,55)/2 = 3,15 м
+Ближний край груза = 12 − 6/2 = 9,0 м
+Зазор = 9,0 − 3,15 = 5,85 м ≥ 2 м ✔
+R_min = 3,15 + 2 + 3 = 8,15 м ≈ 8,2 м
+</code></pre>
+<hr />
+<h2 id="9-допущения-и-ограничения">9. Допущения и ограничения</h2>
+<ul>
+<li>Таблицы отечественных кранов оцифрованы с графиков производителя — <strong>перед работой сверяйте с паспортом крана</strong>.</li>
+<li>Высота крюка вычислена по упрощённой геометрии стрелы (±0,5 м), а не взята из паспорта.</li>
+<li>Положение оси вращения на шасси (0,62 длины от передней части) — оценка. Радиус поворотной платформы (хвостовой части) не учитывается.</li>
+<li>Груз в плане ориентирован длиной вдоль стрелы.</li>
+<li>Для 4-ветвевых стропов распределение усилий принято по правилу «работают 3 ветви».</li>
+<li>Не учитываются: ветер, динамика, крен крана, несущая способность грунта под опорами (гусеницами), гусек автокранов, работа без опор.</li>
+<li>Высота крюка гусеничных кранов — оценка ±1,5 м (по положению пяты стрелы с чертежей габаритов).</li>
+<li>Коэффициенты запаса стропов и ряд номинальных грузоподъёмностей приняты по общепринятой практике и должны быть сверены с действующими нормами.</li>
+</ul>
+<hr />
+<h2 id="10-ветер-и-снег">10. Ветер и снег</h2>
+<p>Нормы — те же, что в калькуляторе ветровых зон: <strong>СП РК EN 1991-1-4</strong> (ветер) и <strong>СП РК EN 1991-1-3</strong> (снег) с национальными приложениями РК. Допустимый ветер для груза — по <strong>EN 13000</strong> (методика, по которой составлены таблицы кранов).</p>
+<h3 id="101-пиковое-скоростное-давление-qpz">10.1. Пиковое скоростное давление qp(z)</h3>
+<pre><code>vb = cdir · cseason · vb,0          (cdir = cseason = 1; vb,0 — по ветровому району: I 20 … VII 50 м/с)
+kr = 0,19 · (z0 / 0,05)^0,07
+cr(z) = kr · ln(max(z, zmin) / z0)
+vm(z) = cr(z) · co · vb              (co = 1)
+Iv(z) = kI / (co · ln(max(z, zmin) / z0))   (kI = 1)
+qp(z) = [1 + 7 · Iv(z)] · ½ · ρ · vm²(z),   ρ = 1,25 кг/м³
+</code></pre>
+<p>Тип местности (z0 / zmin, м): 0 — 0,003/1; I — 0,01/1; II — 0,05/2; III — 0,3/5; IV — 1,0/10. Высота z — высота крюка выбранного крана.</p>
+<p>Нормативный ветер района (qp, порыв √(2·qp/ρ) и сила на груз) показывается <strong>для справки</strong>: при таком ветре кран находится в нерабочем состоянии, подъём запрещён.</p>
+<h3 id="102-допустимый-ветер-для-конкретного-груза-en-13000">10.2. Допустимый ветер для конкретного груза (EN 13000)</h3>
+<p>Таблицы грузоподъёмности кранов рассчитаны на парусность груза <strong>1,2 м² на тонну</strong>. Если груз парусный, допустимый порыв уменьшается:</p>
+<pre><code>A·cw            — парусность груза; A по умолчанию = max(L, B) · H (наибольшая боковая грань)
+v_доп = v_max · √( 1,2 · m / (A · cw) ),    v_доп ≤ v_max
+</code></pre>
+<p>v_max — допустимый порыв ветра из паспорта (таблицы) крана; m — масса груза, т. cw = 1,2 — компактный груз; 1,6–2,0 — плоские щиты, панели.</p>
+<p>Ожидаемый рабочий ветер (порыв на высоте 10 м) пересчитывается на высоту крюка по профилю EN 1991-1-4:</p>
+<pre><code>v(z) = v(10) · √( qp(z) / qp(10) )
+</code></pre>
+<p>Условие: <strong>v(z) ≤ v_доп</strong>, иначе работа запрещена.</p>
+<h3 id="103-сила-ветра-на-груз-и-усилия-в-стропах">10.3. Сила ветра на груз и усилия в стропах</h3>
+<pre><code>F = ½ · ρ · v(z)² · cw · A                 [Н]
+отклонение груза: δ = arctg(F / (m · g))
+рост усилий в стропах: k = √(1 + (F / W)²)
+</code></pre>
+<h3 id="104-снег-на-грузе">10.4. Снег на грузе</h3>
+<p>Снег на верхней плоскости груза (плоский верх, α ≤ 30° → μ1 = 0,8; Ct = 1):</p>
+<pre><code>s = μ1 · Ce · Ct · sk                       [кПа]
+масса снега = s · L · B / 9,81              [т]
+</code></pre>
+<p>sk по снеговому району РК: I 0,8; II 1,2; III 1,5; IV 1,8; V 2,4; VI 3,2; VII 4,0; VIII 4,8; IX 5,6 кПа. Ce: открытая местность 0,8, обычная 1,0, закрытая 1,2.</p>
+<p>Масса снега <strong>добавляется к нагрузке на крюк</strong> при подборе крана. Усилие в ветви стропа с ветром и снегом:</p>
+<pre><code>S' = S · (Q + m_снега) / Q · k
+</code></pre>
+<p>Перед подъёмом снег и лёд с груза рекомендуется удалить — тогда снеговой район можно не задавать.</p></article>
+</section>
+
+<section id="tabCatalog" class="tab hidden" style="padding:20px;max-width:1500px;margin:0 auto">
+  <div class="card" id="catalogList"></div>
+  <div class="card" id="catalogDetail" style="margin-top:16px"></div>
+</section>
+
+<script src="data/cranes.js"></script>
+<script>
+"use strict";
+const G = 9.81;
+const STORE_KEY = "liftingSchemes.v1";
+const STD_CAPACITIES = [0.32,0.4,0.5,0.63,0.8,1,1.25,1.6,2,2.5,3.2,4,5,6.3,8,10,12.5,16,20,25,32,40,50];
+const SAFETY_DEFAULT = {rope:6, chain:4, textile:7};
+const TYPE_CODE = {rope:"СК", chain:"СЦ", textile:"СТ"};
+const TYPE_NAME = {rope:"канатный", chain:"цепной", textile:"текстильный"};
+
+const today = () => new Date().toISOString().slice(0,10);
+const uid = () => Math.random().toString(36).slice(2,10);
+const fmt = (v, d=1) => Number.isFinite(v) ? v.toLocaleString("ru-RU",{minimumFractionDigits:d,maximumFractionDigits:d}) : "—";
+const deg = r => r*180/Math.PI;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function defaultScheme(){
+  return {id:uid(), title:"Схема строповки блок-контейнера", author:"", date:today(),
+    loadName:"Блок-контейнер", mass:5, L:6000, B:2400, H:2600, dx:0, dy:0, zc:1200,
+    legs:4, slingType:"rope", za:2600, a1:300, a2:300, b:0,
+    lengthMode:"leg", legLength:5000, hookHeight:3500, riggingMass:0.05, safety:6, notes:""};
+}
+
+/* ---------------- Расчёт ---------------- */
+function solve3(A, b){ // Гаусс с выбором главного элемента
+  const M = A.map((r,i)=>[...r, b[i]]);
+  for(let c=0;c<3;c++){
+    let p=c; for(let r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-12) return null;
+    [M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<3;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<4;k++) M[r][k]-=f*M[c][k]; }
+  }
+  return M.map((r,i)=>r[3]/r[i]);
+}
+
+function pointInPolygon(px,py,poly){
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const [xi,yi]=poly[i],[xj,yj]=poly[j];
+    if(((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+
+function compute(s){
+  const errors=[], warnings=[], infos=[];
+  const n=+s.legs, L=+s.L, B=+s.B, H=+s.H;
+  const xc=L/2+(+s.dx), yc=B/2+(+s.dy), zc=+s.zc, za=+s.za;
+  const a1=+s.a1, a2=+s.a2, b=+s.b;
+  const Q=(+s.mass)+(+s.riggingMass);
+  const W=Q*G; // кН
+
+  if(!(L>0&&B>0&&H>0)) errors.push("Размеры груза должны быть больше нуля.");
+  if(!(s.mass>0)) errors.push("Укажите массу груза.");
+  if(xc<0||xc>L||yc<0||yc>B) errors.push("Центр тяжести вне габаритов груза — проверьте смещения.");
+
+  let pts;
+  if(n===1) pts=[[xc,yc]];
+  else if(n===2) pts=[[a1,B/2],[L-a2,B/2]];
+  else if(n===3) pts=[[a1,b],[a1,B-b],[L-a2,B/2]];
+  else pts=[[a1,b],[L-a2,b],[L-a2,B-b],[a1,B-b]];
+  pts=pts.map(([x,y])=>({x,y,z:za}));
+
+  if(n>=2 && a1+a2>=L) errors.push("Точки строповки перекрываются: a₁ + a₂ должно быть меньше длины груза.");
+  if(n>=3 && 2*b>=B) errors.push("Отступ b слишком велик для ширины груза.");
+
+  // Горизонтальные расстояния от проекции ЦТ (= крюка) до точек
+  const dists=pts.map(p=>Math.hypot(p.x-xc,p.y-yc));
+  const dmax=Math.max(...dists);
+  let h;
+  if(s.lengthMode==="hook") h=+s.hookHeight;
+  else {
+    const Ls=+s.legLength;
+    if(Ls<=dmax){ errors.push(`Длина ветви ${fmt(Ls,0)} мм меньше расстояния до дальней точки (${fmt(dmax,0)} мм).`); h=NaN; }
+    else h=Math.sqrt(Ls*Ls-dmax*dmax);
+  }
+  if(!(h>0)) { if(!errors.length) errors.push("Высота крюка должна быть больше нуля."); }
+  const hook={x:xc,y:yc,z:za+h};
+
+  const legs=pts.map((p,i)=>{
+    const vx=hook.x-p.x, vy=hook.y-p.y, vz=h;
+    const len=Math.hypot(vx,vy,vz);
+    return {i:i+1,p,d:dists[i],len,alpha:Math.atan2(dists[i],h),u:[vx/len,vy/len,vz/len],T:NaN};
+  });
+
+  // Устойчивость положения ЦТ относительно точек
+  if(n===2){
+    if(!(xc>a1 && xc<L-a2)) errors.push("ЦТ вне пролёта между точками строповки — груз опрокинется.");
+    if(Math.abs(+s.dy)>1) warnings.push("ЦТ смещён с оси строповки по ширине — груз будет крениться. Учитывайте при выборе точек.");
+  }
+  if(n>=3){
+    const poly=pts.map(p=>[p.x,p.y]);
+    if(!pointInPolygon(xc,yc,poly)) errors.push("Проекция ЦТ вне контура точек строповки — груз опрокинется.");
+  }
+  if(n>=2 && zc>za) warnings.push("Точки строповки ниже центра тяжести — возможно опрокидывание груза. Предпочтительна строповка выше ЦТ или траверса.");
+
+  // Усилия в ветвях
+  let S=NaN, method="";
+  if(!errors.length){
+    if(n===1){ legs[0].T=W; S=W; method="одна ветвь: S = Q·g"; }
+    else if(n===2){
+      const d1=xc-a1, d2=(L-a2)-xc;
+      const Hh=W/(h*(1/d1+1/d2));
+      legs[0].T=Hh*legs[0].len/d1; legs[1].T=Hh*legs[1].len/d2;
+      S=Math.max(legs[0].T,legs[1].T); method="уравнения равновесия в плоскости ветвей";
+    } else if(n===3){
+      const A=[0,1,2].map(r=>legs.map(l=>l.u[r]));
+      const T=solve3(A,[0,0,W]);
+      if(!T) errors.push("Не удалось решить систему равновесия.");
+      else { T.forEach((t,i)=>legs[i].T=t); S=Math.max(...T); method="пространственное равновесие (статически определимо)"; }
+    } else {
+      // Статически неопределимо: оценка min-norm + нормативное правило «работают 3 ветви»
+      const A=[0,1,2].map(r=>legs.map(l=>l.u[r]));
+      const AAt=[0,1,2].map(i=>[0,1,2].map(j=>A[i].reduce((s,_,k)=>s+A[i][k]*A[j][k],0)));
+      const y=solve3(AAt,[0,0,W]);
+      if(y) legs.forEach((l,k)=>l.T=A.reduce((s,row,i)=>s+row[k]*y[i],0));
+      const amax=Math.max(...legs.map(l=>l.alpha));
+      const Snorm=W/(3*Math.cos(amax));
+      S=Math.max(Snorm,...legs.map(l=>l.T));
+      method="нагрузку несут 3 ветви из 4: S = Q·g / (3·cos α)";
+      infos.push("Для 4-ветвевого стропа принято, что нагрузку воспринимают 3 ветви (неравномерность). В таблице ветвей — распределение при идеально равных длинах.");
+    }
+    if(legs.some(l=>l.T<-1e-6)) errors.push("В одной из ветвей получено сжатие — схема неустойчива.");
+  }
+
+  // Углы между ветвями
+  let maxPair=0;
+  for(let i=0;i<legs.length;i++) for(let j=i+1;j<legs.length;j++){
+    const a=legs[i].u, c=legs[j].u;
+    const cos=Math.min(1,Math.max(-1,a[0]*c[0]+a[1]*c[1]+a[2]*c[2]));
+    maxPair=Math.max(maxPair,deg(Math.acos(cos)));
+  }
+  const amaxDeg=deg(Math.max(...legs.map(l=>l.alpha)));
+  if(n>=2 && Number.isFinite(maxPair)){
+    if(maxPair>120) errors.push(`Угол между ветвями ${fmt(maxPair,0)}° > 120° — строповка недопустима. Увеличьте длину ветвей или примените траверсу.`);
+    else if(maxPair>90) warnings.push(`Угол между ветвями ${fmt(maxPair,0)}° превышает 90° — как правило, не допускается без специального расчёта. Удлините ветви.`);
+  }
+
+  const lens=legs.map(l=>l.len);
+  if(n>=2 && Math.max(...lens)-Math.min(...lens)>20)
+    warnings.push(`Ветви разной длины (${lens.map(v=>fmt(v,0)).join(" / ")} мм) — нужны укорачиватели или стропы разной длины, иначе груз накренится.`);
+
+  // Подбор стропа
+  const k=+s.safety||SAFETY_DEFAULT[s.slingType];
+  const legWLL=S/G;          // т на ветвь
+  const breakForce=S*k;      // кН
+  const nEff = n===1?1 : n===2?2 : 3;
+  let nominal=NaN, designation="—";
+  if(Number.isFinite(S)){
+    const req = n===1 ? legWLL : legWLL*nEff*Math.cos(Math.PI/4);
+    nominal = STD_CAPACITIES.find(c=>c>=req-1e-9) ?? NaN;
+    const lenR=Math.ceil(Math.max(...lens)/100)*100;
+    designation = `${n}${TYPE_CODE[s.slingType]}-${Number.isFinite(nominal)?fmt(nominal,nominal<1?2:1):"?"}/${lenR}`;
+    if(n>=2 && maxPair>90) infos.push("При угле между ветвями более 90° грузоподъёмность многоветвевого стропа подбирайте по паспорту с учётом угла.");
+  }
+  if(!errors.length && !warnings.length) infos.unshift("Схема удовлетворяет основным геометрическим проверкам.");
+
+  return {n,W,Q,h,hook,xc,yc,zc,za,legs,S,method,maxPair,amaxDeg,k,legWLL,breakForce,nominal,designation,errors,warnings,infos};
+}
+
+/* ---------------- Чертёж (SVG) ---------------- */
+function svgEl(tag, attrs, inner=""){
+  return `<${tag} ${Object.entries(attrs).map(([k,v])=>`${k}="${esc(v)}"`).join(" ")}>${inner}</${tag}>`;
+}
+function arrowDim(x1,y1,x2,y2,text,vertical=false){
+  // размерная линия со стрелками
+  let s=svgEl("line",{x1,y1,x2,y2,class:"dim","marker-start":"url(#arr)","marker-end":"url(#arr)"});
+  const mx=(x1+x2)/2,my=(y1+y2)/2;
+  if(vertical) s+=svgEl("text",{x:mx-5,y:my,class:"dimt",transform:`rotate(-90 ${mx-5} ${my})`,"text-anchor":"middle"},esc(text));
+  else s+=svgEl("text",{x:mx,y:my-4,class:"dimt","text-anchor":"middle"},esc(text));
+  return s;
+}
+function cogSymbol(x,y,r=8){
+  return `<g class="cog"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#000" stroke-width="1.2"/>
+    <path d="M${x} ${y} L${x+r} ${y} A${r} ${r} 0 0 1 ${x} ${y+r} Z" fill="#000"/>
+    <path d="M${x} ${y} L${x-r} ${y} A${r} ${r} 0 0 1 ${x} ${y-r} Z" fill="#000"/></g>`;
+}
+function hookSymbol(x,y){
+  // кольцо (подвеска) + крюк, точка подвеса строп — (x,y)
+  return `<g class="hook" stroke="#1d2430" stroke-width="2.2" fill="none">
+    <line x1="${x}" y1="${y-58}" x2="${x}" y2="${y-40}"/>
+    <rect x="${x-9}" y="${y-44}" width="18" height="12" rx="2" fill="#e4e7ec"/>
+    <path d="M${x} ${y-32} L${x} ${y-16} C${x} ${y-4} ${x+14} ${y-2} ${x+14} ${y-14} L${x+14} ${y-18}"/>
+    <ellipse cx="${x}" cy="${y-4}" rx="7" ry="5" stroke-width="2"/></g>`;
+}
+
+function drawSVG(s, r){
+  const Wd=1100, Hd=640;
+  const L=+s.L,B=+s.B,H=+s.H;
+  let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${Hd}" font-family="Arial, sans-serif" font-size="12">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="#475467"/></marker>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#98a2b3" stroke-width="1"/></pattern></defs>
+  <style>.dim{stroke:#475467;stroke-width:.8}.dimt{fill:#475467;font-size:11px}.ext{stroke:#98a2b3;stroke-width:.6;stroke-dasharray:3 2}
+  .leg{stroke:#b42318;stroke-width:2.2}.lbl{font-size:11.5px;fill:#1d2430}.ttl{font-size:13px;font-weight:bold}.axis{stroke:#667085;stroke-width:.7;stroke-dasharray:10 3 2 3}</style>
+  <rect x="1" y="1" width="${Wd-2}" height="${Hd-2}" fill="#fff" stroke="#1d2430" stroke-width="1.5"/>`;
+
+  const ok = Number.isFinite(r.h) && r.h>0;
+  const titleH=110;
+
+  // ---- Вид спереди (X–Z)
+  const fx0=60, fy0=40, fw=600, fh=Hd-titleH-80;
+  out+=svgEl("text",{x:fx0,y:28,class:"ttl"},"Вид спереди");
+  const totalZ = ok ? r.za + r.h : H;
+  const zTop = Math.max(totalZ, H);
+  const scF = Math.min(fw/L, (fh-70)/zTop);
+  const X = x => fx0 + (fw - L*scF)/2 + x*scF;
+  const Z = z => fy0 + fh - 10 - z*scF;
+  // груз
+  out+=svgEl("rect",{x:X(0),y:Z(H),width:L*scF,height:H*scF,fill:"url(#hatch)",stroke:"#1d2430","stroke-width":1.6});
+  // ось ЦТ
+  out+=svgEl("line",{x1:X(r.xc),y1:Z(0)+12,x2:X(r.xc),y2:ok?Z(totalZ)+2:Z(H)-12,class:"axis"});
+  out+=cogSymbol(X(r.xc),Z(r.zc));
+  out+=svgEl("text",{x:X(r.xc)+12,y:Z(r.zc)+4,class:"lbl"},"ЦТ");
+  // земля/габарит
+  out+=arrowDim(X(0),Z(0)+28,X(L),Z(0)+28,`L = ${fmt(L,0)}`);
+  out+=svgEl("line",{x1:X(0),y1:Z(0)+4,x2:X(0),y2:Z(0)+32,class:"ext"})+svgEl("line",{x1:X(L),y1:Z(0)+4,x2:X(L),y2:Z(0)+32,class:"ext"});
+  out+=arrowDim(X(L)+28,Z(0),X(L)+28,Z(H),`H = ${fmt(H,0)}`,true);
+  out+=svgEl("line",{x1:X(L)+4,y1:Z(H),x2:X(L)+32,y2:Z(H),class:"ext"})+svgEl("line",{x1:X(L)+4,y1:Z(0),x2:X(L)+32,y2:Z(0),class:"ext"});
+  if(ok){
+    const hx=X(r.hook.x), hz=Z(r.hook.z);
+    const xs=[...new Set(r.legs.map(l=>Math.round(l.p.x)))];
+    r.legs.forEach(l=>{
+      out+=svgEl("line",{x1:X(l.p.x),y1:Z(l.p.z),x2:hx,y2:hz,class:"leg"});
+      out+=svgEl("circle",{cx:X(l.p.x),cy:Z(l.p.z),r:3.5,fill:"#b42318"});
+    });
+    out+=hookSymbol(hx,hz);
+    // угол между крайними ветвями в виде спереди
+    if(r.n>=2){
+      const xmin=Math.min(...xs), xmax=Math.max(...xs);
+      const a1=Math.atan2(Z(r.za)-hz, X(xmin)-hx), a2=Math.atan2(Z(r.za)-hz, X(xmax)-hx);
+      const R=46;
+      out+=`<path d="M${hx+R*Math.cos(a1)} ${hz+R*Math.sin(a1)} A${R} ${R} 0 0 0 ${hx+R*Math.cos(a2)} ${hz+R*Math.sin(a2)}" fill="none" stroke="#1f5fbf" stroke-width="1.2"/>`;
+      out+=svgEl("text",{x:hx,y:hz+R+16,"text-anchor":"middle",fill:"#1f5fbf","font-size":"12","font-weight":"bold"},`${fmt(r.maxPair,0)}°`);
+      // подписи длины ветви
+      [xmin,xmax].forEach((xx,ii)=>{
+        const leg=r.legs.find(l=>Math.round(l.p.x)===xx);
+        const mx=(X(xx)+hx)/2, mz=(Z(r.za)+hz)/2;
+        out+=svgEl("text",{x:mx+(ii?10:-10),y:mz,"text-anchor":ii?"start":"end",class:"lbl"},`ℓ = ${fmt(leg.len,0)}`);
+      });
+    }
+    // высота крюка
+    const dxh = X(0)-36;
+    out+=arrowDim(dxh,Z(r.za),dxh,hz,`h = ${fmt(r.h,0)}`,true);
+    out+=svgEl("line",{x1:dxh-4,y1:hz,x2:hx-6,y2:hz,class:"ext"});
+    out+=svgEl("line",{x1:dxh-4,y1:Z(r.za),x2:X(0)-2,y2:Z(r.za),class:"ext"});
+    // a1, a2
+    if(r.n>=2){
+      const yy=Z(H)-14;
+      if(+s.a1>0) out+=arrowDim(X(0),yy,X(+s.a1),yy,`a₁=${fmt(+s.a1,0)}`);
+      if(+s.a2>0) out+=arrowDim(X(L-+s.a2),yy,X(L),yy,`a₂=${fmt(+s.a2,0)}`);
+    }
+    out+=svgEl("text",{x:hx+20,y:hz-30,class:"lbl","font-weight":"bold"},`Q = ${fmt(r.Q,2)} т`);
+  }
+
+  // ---- План (X–Y)
+  const px0=720, py0=40, pw=340, ph=Hd-titleH-80;
+  out+=svgEl("text",{x:px0,y:28,class:"ttl"},"План (вид сверху)");
+  const scP=Math.min(pw/L, (ph-60)/B);
+  const PX=x=>px0+(pw-L*scP)/2+x*scP;
+  const PY=y=>py0+30+((ph-60)-B*scP)/2+(B-y)*scP;
+  out+=svgEl("rect",{x:PX(0),y:PY(B),width:L*scP,height:B*scP,fill:"#f2f4f7",stroke:"#1d2430","stroke-width":1.6});
+  out+=svgEl("line",{x1:PX(0)-10,y1:PY(B/2),x2:PX(L)+10,y2:PY(B/2),class:"axis"});
+  out+=svgEl("line",{x1:PX(L/2),y1:PY(B)-10,x2:PX(L/2),y2:PY(0)+10,class:"axis"});
+  r.legs.forEach(l=>{
+    out+=svgEl("line",{x1:PX(l.p.x),y1:PY(l.p.y),x2:PX(r.xc),y2:PY(r.yc),class:"leg","stroke-dasharray":"6 3"});
+  });
+  r.legs.forEach(l=>{
+    const cx=PX(l.p.x), cy=PY(l.p.y);
+    out+=svgEl("circle",{cx,cy,r:9,fill:"#fff",stroke:"#b42318","stroke-width":1.6});
+    out+=svgEl("text",{x:cx,y:cy+4,"text-anchor":"middle","font-size":"11","font-weight":"bold",fill:"#b42318"},String(l.i));
+  });
+  out+=cogSymbol(PX(r.xc),PY(r.yc),7);
+  out+=arrowDim(PX(0),PY(0)+26,PX(L),PY(0)+26,`L = ${fmt(L,0)}`);
+  out+=arrowDim(PX(L)+24,PY(0),PX(L)+24,PY(B),`B = ${fmt(B,0)}`,true);
+  out+=svgEl("text",{x:px0,y:py0+ph-2,class:"dimt"},"Цифрами обозначены номера ветвей. Размеры в мм.");
+
+  // ---- Штамп
+  const ty=Hd-titleH, tx=Wd-620;
+  out+=svgEl("line",{x1:1,y1:ty,x2:Wd-1,y2:ty,stroke:"#1d2430","stroke-width":1.5});
+  out+=svgEl("line",{x1:tx,y1:ty,x2:tx,y2:Hd-1,stroke:"#1d2430","stroke-width":1.2});
+  const rows=[
+    ["Груз", s.loadName||"—", "Масса груза", `${fmt(+s.mass,2)} т`],
+    ["Строп", `${r.designation} (${TYPE_NAME[s.slingType]})`, "С оснасткой", `${fmt(r.Q,2)} т`],
+    ["Усилие в ветви S", Number.isFinite(r.S)?`${fmt(r.S,1)} кН (${fmt(r.legWLL,2)} т)`:"—", "Угол между ветвями", r.n>1?`${fmt(r.maxPair,0)}°`:"—"],
+    ["Разработал", s.author||"", "Дата", s.date?new Date(s.date).toLocaleDateString("ru-RU"):""],
+  ];
+  const cw=[110,250,130,130], rh=titleH/4;
+  rows.forEach((row,ri)=>{
+    let cx=tx;
+    row.forEach((cell,ci)=>{
+      out+=svgEl("rect",{x:cx,y:ty+ri*rh,width:cw[ci],height:rh,fill:ci%2?"#fff":"#f9fafb",stroke:"#98a2b3","stroke-width":.6});
+      out+=svgEl("text",{x:cx+6,y:ty+ri*rh+rh/2+4,"font-size":ci%2?"12":"11",fill:ci%2?"#1d2430":"#475467","font-weight":ci%2?"bold":"normal"},esc(String(cell)).slice(0,ci===1?40:22));
+      cx+=cw[ci];
+    });
+  });
+  out+=svgEl("text",{x:20,y:ty+30,"font-size":"18","font-weight":"bold"},esc(s.title||"Схема строповки"));
+  const notes=(s.notes||"").split(/\n/).filter(Boolean).slice(0,3);
+  notes.forEach((t,i)=>out+=svgEl("text",{x:20,y:ty+54+i*16,"font-size":"11.5",fill:"#344054"},esc(t.slice(0,80))));
+  if(r.errors.length) out+=svgEl("text",{x:20,y:ty+titleH-10,"font-size":"12",fill:"#b42318","font-weight":"bold"},"⚠ СХЕМА НЕ ПРОШЛА ПРОВЕРКУ");
+  out+="</svg>";
+  return out;
+}
+
+/* ---------------- Вывод результатов ---------------- */
+function renderResults(s,r){
+  const okS=Number.isFinite(r.S);
+  const st = r.errors.length?"err":r.warnings.length?"warn":"ok";
+  const stText = {ok:"Проверки пройдены",warn:`Есть замечания: ${r.warnings.length}`,err:"Схема не прошла проверку"}[st];
+  document.getElementById("kpis").innerHTML=`
+    <div class="kpi status ${st}"><div class="l">Статус</div><div class="v" style="font-size:17px;margin-top:8px">${stText}</div></div>
+    <div class="kpi"><div class="l">Усилие в ветви S</div><div class="v">${okS?fmt(r.S,1):"—"}<small>кН</small></div><div class="s">${okS?fmt(r.legWLL,2)+" т на ветвь":"&nbsp;"}</div></div>
+    <div class="kpi"><div class="l">Угол между ветвями</div><div class="v">${r.n>1&&Number.isFinite(r.maxPair)?fmt(r.maxPair,0)+"°":"—"}</div><div class="s">${r.n>1?"не более 90°":"&nbsp;"}</div></div>
+    <div class="kpi"><div class="l">Рекомендуемый строп</div><div class="v" style="font-size:20px">${esc(r.designation)}</div><div class="s">${TYPE_NAME[s.slingType]}, k = ${fmt(r.k,0)}</div></div>`;
+  const ic={err:"✖",warn:"⚠",info:"ℹ"};
+  document.getElementById("alerts").innerHTML=[
+    ...r.errors.map(t=>`<div class="msg err"><b>${ic.err}</b><span>${esc(t)}</span></div>`),
+    ...r.warnings.map(t=>`<div class="msg warn"><b>${ic.warn}</b><span>${esc(t)}</span></div>`)].join("");
+  document.getElementById("summary").innerHTML=`
+    <div class="h2">Расчёт</div>
+    <table>
+      <tr><td>Вес груза с оснасткой</td><td class="num">${fmt(r.W,1)} кН (${fmt(r.Q,2)} т)</td></tr>
+      <tr><td>Высота крюка над точками</td><td class="num">${fmt(r.h,0)} мм</td></tr>
+      <tr><td>Макс. угол ветви к вертикали</td><td class="num">${fmt(r.amaxDeg,1)}°</td></tr>
+      <tr><td>Макс. угол между ветвями</td><td class="num">${r.n>1?fmt(r.maxPair,1)+"°":"—"}</td></tr>
+      <tr><td>Расчётное усилие в ветви S</td><td class="num"><b>${okS?fmt(r.S,1)+" кН":"—"}</b></td></tr>
+      <tr><td>Требуемая грузоподъёмность ветви</td><td class="num">${okS?fmt(r.legWLL,2)+" т":"—"}</td></tr>
+      <tr><td>Коэффициент запаса k</td><td class="num">${fmt(r.k,1)}</td></tr>
+      <tr><td>Требуемое разрывное усилие ветви</td><td class="num">${okS?fmt(r.breakForce,1)+" кН":"—"}</td></tr>
+    </table>
+    <p class="hint" style="margin-top:8px">Метод: ${esc(r.method||"—")}.</p>
+    ${r.infos.filter(t=>!t.startsWith("Схема удовлетворяет")).map(t=>`<div class="msg info" style="margin-top:6px"><b>ℹ</b><span>${esc(t)}</span></div>`).join("")}`;
+  const rows=r.legs.map(l=>`<tr><td>${l.i}</td><td class="num">${fmt(l.len,0)}</td><td class="num">${fmt(deg(l.alpha),1)}°</td><td class="num">${fmt(l.T,1)}</td><td class="num">${fmt(l.T/G,2)}</td></tr>`).join("");
+  document.getElementById("legsTable").innerHTML=`
+    <div class="h2">Ветви стропа</div>
+    <table><tr><th>№</th><th class="num">Длина, мм</th><th class="num">Угол к верт.</th><th class="num">Усилие, кН</th><th class="num">Усилие, т</th></tr>${rows}</table>
+    <p class="hint" style="margin-top:8px">Нумерация — как на плане.</p>
+    <p class="disclaimer">Расчёт ориентировочный. Окончательная схема строповки утверждается в составе ППР/ТК ответственным специалистом с учётом паспортов грузозахватных приспособлений и действующих норм.</p>`;
+  const cog=document.getElementById("cogNote"); if(cog) cog.textContent = (+s.dx||+s.dy)?"смещён":"по центру";
+}
+
+/* ---------------- Состояние и хранилище ---------------- */
+const form=document.getElementById("form");
+let store=loadStore();
+let current=store.schemes.find(x=>x.id===store.currentId)||store.schemes[0];
+
+function loadStore(){
+  try{ const st=JSON.parse(localStorage.getItem(STORE_KEY)); if(st&&st.schemes&&st.schemes.length) return st; }catch(e){}
+  const s=defaultScheme(); return {currentId:s.id, schemes:[s]};
+}
+function persist(){ store.currentId=current.id; try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){} }
+
+const MM_FIELDS=new Set(["L", "B", "H", "dx", "dy", "zc", "za", "a1", "a2", "b", "legLength", "hookHeight"]);                       // хранятся в мм, в форме — в метрах
+function fillForm(s){
+  for(const el of form.elements){ if(el.name && s[el.name]!==undefined) el.value = MM_FIELDS.has(el.name) ? +(s[el.name]/1000).toFixed(3) : s[el.name]; }
+  updateVisibility();
+}
+function readForm(){
+  const s={...current};
+  for(const el of form.elements){
+    if(!el.name) continue;
+    s[el.name]= el.type==="number" ? (el.value===""?0:parseFloat(el.value)) : el.value;
+    if(MM_FIELDS.has(el.name)) s[el.name]=Math.round(s[el.name]*1000);
+  }
+  s.legs=+s.legs;
+  return s;
+}
+function markState(){
+  const el=document.getElementById("saveState"); if(!el) return;
+  el.textContent = dirty ? "сохраняется…" : "✓ сохранено в браузере автоматически"; el.classList.toggle("dirty",false);
+}
+function updateVisibility(){
+  const mode=form.elements.lengthMode.value, n=+form.elements.legs.value;
+  document.querySelectorAll("#legsSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.v===n));
+  document.getElementById("lblLeg").style.display = mode==="leg"?"":"none";
+  document.getElementById("lblHook").style.display = mode==="hook"?"":"none";
+  for(const nm of ["a1","a2"]) form.elements[nm].closest("label").style.display = n>=2?"":"none";
+  form.elements.b.closest("label").style.display = n>=3?"":"none";
+}
+function refreshList(){
+  const sel=document.getElementById("schemeList");
+  sel.innerHTML=store.schemes.map(x=>`<option value="${x.id}" ${x.id===current.id?"selected":""}>${esc(x.title||"Без названия")}</option>`).join("");
+}
+let dirty=false;
+function update(){
+  current=readForm();
+  const r=compute(current);
+  document.getElementById("drawing").innerHTML=drawSVG(current,r); attachZoom(document.getElementById("drawing"));
+  renderResults(current,r);
+  if(document.getElementById('craneResult')) updateCrane();
+}
+
+document.querySelectorAll("#legsSeg button").forEach(b=>b.onclick=()=>{
+  form.elements.legs.value=b.dataset.v; form.elements.legs.dispatchEvent(new Event("input",{bubbles:true}));
+});
+document.getElementById("btnMenu").onclick=e=>{ e.stopPropagation(); document.getElementById("menuList").classList.toggle("hidden"); };
+document.addEventListener("click",e=>{ if(!e.target.closest(".menu")) document.getElementById("menuList").classList.add("hidden"); });
+document.querySelectorAll("#menuList button").forEach(b=>b.addEventListener("click",()=>{ if(b.id!=="btnDel") document.getElementById("menuList").classList.add("hidden"); }));
+form.addEventListener("input",e=>{
+  if(e.target.name==="slingType") form.elements.safety.value=SAFETY_DEFAULT[e.target.value];
+  updateVisibility(); dirty=true; update(); markState(); autoSave(); renderSumbar();
+});
+document.getElementById("schemeList").addEventListener("change",e=>{
+  saveCurrent(false);
+  current=store.schemes.find(x=>x.id===e.target.value); fillForm(current); fillCrane(); persist(); update(); renderSumbar();
+});
+function saveCurrent(flash=true){
+  current=readForm();
+  const i=store.schemes.findIndex(x=>x.id===current.id);
+  if(i>=0) store.schemes[i]=current; else store.schemes.push(current);
+  persist(); refreshList(); dirty=false; markState();
+  if(flash){ const b=document.getElementById("btnSave"); b.textContent="Сохранено ✓"; setTimeout(()=>b.textContent="Сохранить",1200); }
+}
+document.getElementById("btnSave").onclick=()=>saveCurrent();
+document.getElementById("btnNew").onclick=()=>{ saveCurrent(false); current=defaultScheme(); current.title="Новая схема"; store.schemes.push(current); fillForm(current); persist(); refreshList(); update(); };
+document.getElementById("btnDup").onclick=()=>{ saveCurrent(false); current={...readForm(), id:uid(), title:(current.title||"")+" (копия)"}; store.schemes.push(current); fillForm(current); persist(); refreshList(); update(); };
+document.getElementById("btnDel").onclick=()=>{
+  const bd=document.getElementById("btnDel");
+  if(!bd.dataset.arm){ bd.dataset.arm=1; bd.textContent="Точно удалить?"; setTimeout(()=>{delete bd.dataset.arm; bd.textContent="Удалить";},3000); return; }
+  delete bd.dataset.arm; bd.textContent="Удалить";
+  store.schemes=store.schemes.filter(x=>x.id!==current.id);
+  if(!store.schemes.length) store.schemes.push(defaultScheme());
+  current=store.schemes[0]; fillForm(current); persist(); refreshList(); update();
+};
+function showModal(title, text, note){
+  const m=document.getElementById("modal");
+  m.querySelector("h2").textContent=title; m.querySelector("p").textContent=note||"";
+  const ta=m.querySelector("textarea"); ta.value=text||""; ta.style.display=text?"":"none";
+  m.querySelector(".copy").style.display=text?"":"none"; m.classList.remove("hidden");
+}
+function download(name, text, type){
+  // в песочнице скачивание запрещено — пробуем скачать, и всегда показываем текст с кнопкой «Копировать»
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){}
+  showModal(name, text, "Если файл не скачался, скопируйте содержимое и сохраните его в файл «"+name+"».");
+}
+const safeName=()=>(current.title||"scheme").replace(/[\\/:*?"<>|]+/g,"_");
+document.getElementById("btnExport").onclick=()=>{ saveCurrent(false); download("схемы-строповки.json", JSON.stringify(store.schemes,null,2), "application/json"); };
+document.getElementById("btnImport").onclick=()=>document.getElementById("fileImport").click();
+document.getElementById("fileImport").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    let data=JSON.parse(await f.text()); if(!Array.isArray(data)) data=[data];
+    const base=defaultScheme();
+    data.forEach(d=>{ const s={...base,...d}; if(store.schemes.some(x=>x.id===s.id)) s.id=uid(); store.schemes.push(s); current=s; });
+    fillForm(current); persist(); refreshList(); update();
+    showModal("Импорт", "", `Импортировано схем: ${data.length}`);
+  }catch(err){ showModal("Импорт", "", "Не удалось прочитать файл: "+err.message); }
+  e.target.value="";
+};
+document.getElementById("btnSvg").onclick=()=>download(safeName()+".svg", document.querySelector("#drawing svg").outerHTML, "image/svg+xml");
+document.getElementById("btnPrint").onclick=()=>{ if(window.top!==window){ showModal("Печать","","Печать из встроенной страницы недоступна. Используйте «Скачать SVG» или откройте файловую версию программы и печатайте из браузера (Ctrl+P)."); return; } window.print(); };
+document.querySelector("#modal .close").onclick=()=>document.getElementById("modal").classList.add("hidden");
+document.querySelector("#modal .copy").onclick=async e=>{ const ta=document.querySelector("#modal textarea"); try{ await navigator.clipboard.writeText(ta.value); e.target.textContent="Скопировано ✓"; }catch(err){ ta.select(); e.target.textContent="Выделено — нажмите Ctrl+C"; } setTimeout(()=>e.target.textContent="Копировать",1500); };
+window.addEventListener("beforeunload",()=>{ if(dirty) saveCurrent(false); });
+
+/* ================= Подбор крана ================= */
+const CRANES = (window.CRANES||[]);
+const CTYPE = {truck:"Автокран", allterrain:"Вездеходный (AT)", crawler:"Гусеничный"};
+const craneForm = document.getElementById("craneForm");
+const CRANE_DEFAULTS = {wOn:"no", wZone:"", wTerr:"2", vMax:9.8, vWork:8, windA:0, cw:1.2, sZone:"", sEnv:"1", hookBlock:0.4, reserve:0, radius:12, side:"side", loadGap:2, elev:0, hReserve:0.5, ctype:"all", padW:0, padL:0, selected:null};
+// Габарит крана в плане: шасси + выдвинутые опоры. Ось вращения в (0,0), груз — по оси +x.
+// Ось вращения принята на 0,62 длины крана от переднего бампера (оценка; в открытых данных нет).
+function craneRects(c, side){
+  if(c.tracks){ const t=c.tracks; return side==="rear" ? [{x0:-t.length/2,x1:t.length/2,y0:-t.width/2,y1:t.width/2}] : [{x0:-t.width/2,x1:t.width/2,y0:-t.length/2,y1:t.length/2}]; }
+  if(!c.outriggers||c.dims[0]==null) return [];
+  if(c.chassisGeom){ const g=c.chassisGeom, hw=c.outriggers[1]/2, cw=c.dims[1]/2;
+    return side==="rear" ? [{x0:g.outr[0],x1:g.outr[1],y0:-hw,y1:hw},{x0:g.chFront,x1:g.chRear,y0:-cw,y1:cw}]
+                         : [{x0:-hw,x1:hw,y0:g.outr[0],y1:g.outr[1]},{x0:-cw,x1:cw,y0:g.chFront,y1:g.chRear}]; }
+  const [Lc,Wc]=c.dims, [oL,oW]=c.outriggers;
+  return side==="rear"
+    ? [{x0:-oL/2,x1:oL/2,y0:-oW/2,y1:oW/2}, {x0:-Lc*0.62,x1:Lc*0.38,y0:-Wc/2,y1:Wc/2}]
+    : [{x0:-oW/2,x1:oW/2,y0:-oL/2,y1:oL/2}, {x0:-Wc/2,x1:Wc/2,y0:-Lc*0.62,y1:Lc*0.38}];
+}
+const loadRect=(s,R)=>({x0:R-(+s.L)/2000,x1:R+(+s.L)/2000,y0:-(+s.B)/2000,y1:(+s.B)/2000});
+const rectDist=(a,b)=>Math.hypot(Math.max(0,a.x0-b.x1,b.x0-a.x1),Math.max(0,a.y0-b.y1,b.y0-a.y1));
+const gapToCrane=(c,s,side,R)=>Math.min(...craneRects(c,side).map(r=>rectDist(r,loadRect(s,R))));
+function minRadius(c,s,side,gap){ let lo=0,hi=120; for(let i=0;i<50;i++){ const m=(lo+hi)/2; if(gapToCrane(c,s,side,m)>=gap) hi=m; else lo=m; } return hi; }
+
+// Варианты сборки крана: каждый — тот же кран со своей таблицей ГВХ
+const viewsOf = c => c.variants ? c.variants.map(v=>({...c, chart:v.chart, variant:v})) : [c];
+const variantName = c => c.variant ? c.variant.label : "";
+const boomsOf = c => c.chart.order || Object.keys(c.chart.booms).sort((a,b)=>+a-+b);
+const ptsOf = (c,k) => c.chart.booms[k];
+const confOf = (c,k) => (c.chart.configs&&c.chart.configs[k]) || {boom:+k};
+const boomLabel = (c,k) => { const f=confOf(c,k); return f.jib ? `${f.boom} + гусёк ${f.jib} м, ${f.angle}°` : `${fmt(f.boom,1)} м`; };
+const groupOf = (c,k) => { const f=confOf(c,k); return f.jib ? f.boom+"@"+f.angle : "all"; };
+
+// Грузоподъёмность по таблице: между точками — меньшее из соседних значений; вне диапазона — null
+function capAt(pts, r){
+  if(!pts||!pts.length) return null;
+  if(r < pts[0][0]-1e-9 || r > pts[pts.length-1][0]+1e-9) return null;
+  for(let i=0;i<pts.length;i++){
+    if(Math.abs(pts[i][0]-r)<1e-9) return pts[i][1];
+    if(i<pts.length-1 && r>pts[i][0] && r<pts[i+1][0]) return Math.min(pts[i][1],pts[i+1][1]);
+  }
+  return null;
+}
+// Векторная геометрия стрелы: шарнир пяты (pivotX, pivotH), оголовок на L+headExt
+// Оголовок основной стрелы при фиксированном угле (для маневрового гуська)
+function boomTip(c,k){ const g=c.geo, f=confOf(c,k), B=f.boom+g.headExt, a=f.angle*Math.PI/180; return {x:g.pivotX+B*Math.cos(a), z:g.pivotH+B*Math.sin(a)}; }
+function hookH(c,k,r){
+  const g=c.geo, f=confOf(c,k);
+  if(f.jib){ const t=boomTip(c,k), dx=r-t.x; return (dx<0||dx>f.jib) ? null : t.z+Math.sqrt(f.jib*f.jib-dx*dx); }
+  const R=f.boom+g.headExt, dx=r-g.pivotX;
+  return dx>R ? null : g.pivotH + Math.sqrt(R*R-dx*dx);
+}
+function boomAngle(c,k,r){ const g=c.geo, f=confOf(c,k);
+  if(f.jib){ const t=boomTip(c,k); return deg(Math.acos(Math.min(1,(r-t.x)/f.jib))); }
+  return deg(Math.acos(Math.min(1,(r-g.pivotX)/(f.boom+g.headExt)))); }
+
+
+// ================= Ветер и снег (СП РК EN 1991-1-4, EN 1991-1-3, НП РК; EN 13000) =================
+const WIND_RK={I:20,II:25,III:30,IV:35,V:40,VI:45,VII:50};
+const TERR_RK=[[0.003,1],[0.01,1],[0.05,2],[0.3,5],[1,10]];          // z0, zmin, м
+const SNOW_RK={I:0.8,II:1.2,III:1.5,IV:1.8,V:2.4,VI:3.2,VII:4.0,VIII:4.8,IX:5.6}; // sk, кПа
+const RHO=1.25;                                                       // плотность воздуха, кг/м³
+// пиковое скоростное давление qp(z), Па (EN 1991-1-4, ф. 4.8): co=1, cdir=cseason=1, kI=1
+function qpz(vb,terr,z){ const [z0,zmin]=TERR_RK[terr]||TERR_RK[2]; const zz=Math.max(z,zmin);
+  const kr=0.19*Math.pow(z0/0.05,0.07), cr=kr*Math.log(zz/z0), vm=cr*vb, Iv=1/Math.log(zz/z0);
+  return {qp:(1+7*Iv)*0.5*RHO*vm*vm, vm, Iv, kr, cr}; }
+const gustV=qp=>Math.sqrt(2*qp/RHO);                                   // скорость порыва, соответствующая qp
+// снег на верхней плоскости груза: s = μ1·Ce·Ct·sk, μ1=0,8 (плоский верх, α ≤ 30°), Ct=1
+function snowOnLoad(s,o){ const sk=SNOW_RK[o.sZone]||0, Ce=+o.sEnv||1, mu=0.8, sv=mu*Ce*1*sk, area=(+s.L)*(+s.B)/1e6;
+  return {sk,Ce,mu,s:sv,area,kN:sv*area,m:sv*area/9.81}; }
+function windCheck(s,o,hk,Qload){
+  const A = (+o.windA)>0 ? +o.windA : Math.max(+s.L,+s.B)*(+s.H)/1e6, cw=+o.cw||1.2, mH=Qload;
+  const z=Math.max(hk||10,1), terr=+o.wTerr;
+  // EN 13000: допустимый порыв для груза с парусностью A·cw (таблицы крана рассчитаны на 1,2 м²/т)
+  const ratio=1.2*mH/(A*cw), vPerm = (+o.vMax)*Math.min(1,Math.sqrt(ratio));
+  // профиль ветра: пересчёт порыва с 10 м на высоту крюка по отношению qp(z)/qp(10)
+  const prof=Math.sqrt(qpz(1,terr,z).qp/qpz(1,terr,10).qp);
+  const vWorkZ=(+o.vWork)*prof;
+  const Fwork=0.5*RHO*vWorkZ*vWorkZ*cw*A/1000;                        // кН
+  const W=Qload*9.81, ang=Math.atan(Fwork/W)*180/Math.PI, kS=Math.sqrt(1+(Fwork/W)**2);
+  let norm=null;
+  if(WIND_RK[o.wZone]){ const q=qpz(WIND_RK[o.wZone],terr,z); norm={vb:WIND_RK[o.wZone],qp:q.qp,vp:gustV(q.qp),F:q.qp*cw*A/1000}; }
+  return {A,cw,z,ratio,vPerm,prof,vWorkZ,Fwork,ang,kS,ok:vWorkZ<=vPerm+1e-9,norm};
+}
+function readCrane(){
+  const o={...CRANE_DEFAULTS, ...(current.crane||{})};
+  for(const el of craneForm.elements){ if(!el.name||el.name==="qLoad") continue; o[el.name]= el.type==="number" ? (parseFloat(el.value)||0) : el.value; }
+  return o;
+}
+function fillCrane(){
+  const o={...CRANE_DEFAULTS, ...(current.crane||{})};
+  for(const el of craneForm.elements){ if(el.name && o[el.name]!==undefined) el.value=o[el.name]; }
+}
+
+function selectCranes(s, o){
+  const Qload=(+s.mass)+(+s.riggingMass);
+  const snow=snowOnLoad(s,o);
+  const Qtot=Qload+(+o.hookBlock)+snow.m;
+  const Qreq=Qtot*(1+(+o.reserve)/100);
+  const r0=compute(s);
+  const slingH = Number.isFinite(r0.h) ? (r0.za + r0.h)/1000 : (+s.H)/1000;
+  const Hreq = (+o.elev) + slingH + (+o.hReserve);
+  const R=+o.radius;
+  const rows=CRANES.filter(c=>o.ctype==="all"||c.type===o.ctype).map(c=>{
+    const res={c, ok:false, reasons:[], R};
+    res.noDims = !craneRects(c,o.side).length;
+    res.gap = res.noDims ? Infinity : gapToCrane(c,s,o.side,R); res.minR = res.noDims ? null : minRadius(c,s,o.side,+o.loadGap);
+    if(!res.noDims && res.gap < (+o.loadGap)-1e-6) res.reasons.push(res.gap<=0 ? `груз попадает на кран — нужен вылет не менее ${fmt(res.minR,1)} м` : `груз ближе ${fmt(+o.loadGap,1)} м к крану (${fmt(res.gap,1)} м) — нужен вылет не менее ${fmt(res.minR,1)} м`);
+    if(o.padW>0 && c.outriggers && c.outriggers[1]>o.padW) res.reasons.push(`опорный контур по ширине ${fmt(c.outriggers[1],2)} м > ${fmt(o.padW,1)} м`);
+    if(o.padL>0 && c.outriggers && c.outriggers[0]>o.padL) res.reasons.push(`опорный контур по длине ${fmt(c.outriggers[0],2)} м > ${fmt(o.padL,1)} м`);
+    let bestCap=null, fallback=null;
+    // варианты сборки (напр. масса суперлифта) — от лёгкого к тяжёлому; берём первый с загрузкой ≤ 90 %
+    for(const v of viewsOf(c)){
+      let found=null;
+      for(const L of boomsOf(v)){
+        const cap=capAt(ptsOf(v,L),R), h=hookH(v,L,R);
+        if(cap!=null) bestCap=Math.max(bestCap??0,cap);
+        if(cap!=null && cap>=Qreq && h!=null && h>=Hreq){ found={boom:L,cap,h,c:v}; break; }
+      }
+      if(!found) continue;
+      if(Qtot/found.cap*100<=90){ Object.assign(res,found); break; }
+      if(!fallback) fallback=found;
+    }
+    if(!res.boom && fallback) Object.assign(res,fallback);
+    if(!res.boom){
+      if(bestCap==null) res.reasons.push(`вылет ${fmt(R,1)} м вне таблицы ГВХ`);
+      else if(bestCap<Qreq) res.reasons.push(`на вылете ${fmt(R,1)} м макс. ${fmt(bestCap,2)} т < ${fmt(Qreq,2)} т`);
+      else res.reasons.push(`не хватает высоты подъёма (нужно ${fmt(Hreq,1)} м)`);
+    }
+    res.ok=!!res.boom && !res.reasons.length;
+    if(res.boom) res.util=Qtot/res.cap*100;
+    return res;
+  });
+  rows.forEach(x=>x.rank = x.ok ? (x.util<=90?0:1) : 2);
+  rows.sort((a,b)=>(a.rank-b.rank)||(a.c.capacity-b.c.capacity)||((a.util??999)-(b.util??999)));
+  return {Qload,Qtot,Qreq,Hreq,R,slingH,rows,snow};
+}
+
+// ================= Детальная векторная графика крана (разрез) =================
+// Все размеры — в метрах; X(), Y(), sc — преобразование в координаты чертежа.
+const ART = {
+  yel:"#f2b705", yelD:"#c99400", yelL:"#ffd54a", ink:"#1f2937", steel:"#6b7280", steelL:"#9ca3af", dark:"#374151", glass:"#bfdbfe"
+};
+function artCtx(X,Y,sc){
+  const P=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+  const poly=(pts,a)=>`<polygon points="${pts.map(p=>P(p[0],p[1])).join(" ")}" ${a}/>`;
+  const rect=(x0,y0,x1,y1,a)=>`<rect x="${X(Math.min(x0,x1)).toFixed(1)}" y="${Y(Math.max(y0,y1)).toFixed(1)}" width="${(Math.abs(x1-x0)*sc).toFixed(1)}" height="${(Math.abs(y1-y0)*sc).toFixed(1)}" ${a}/>`;
+  const line=(x0,y0,x1,y1,a)=>`<line x1="${X(x0).toFixed(1)}" y1="${Y(y0).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(y1).toFixed(1)}" ${a}/>`;
+  const circ=(x,y,r,a)=>`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="${Math.max(1,r*sc).toFixed(1)}" ${a}/>`;
+  return {P,poly,rect,line,circ,sc,X,Y};
+}
+// Колесо: шина + диск
+function artWheel(k,x,r){ return k.circ(x,r,r,`fill="${ART.ink}"`)+k.circ(x,r,r*0.55,`fill="${ART.steelL}" stroke="${ART.ink}" stroke-width="1"`)+k.circ(x,r,r*0.15,`fill="${ART.ink}"`); }
+// Выносная опора: балка, гидроцилиндр, башмак
+function artOutrigger(k,xFrame,xJack,yBeam){
+  return k.rect(Math.min(xFrame,xJack),yBeam-0.12,Math.max(xFrame,xJack),yBeam+0.12,`fill="${ART.yelD}" stroke="${ART.ink}" stroke-width=".8"`)
+   + k.rect(xJack-0.13,0.2,xJack+0.13,yBeam+0.15,`fill="${ART.steelL}" stroke="${ART.ink}" stroke-width=".8"`)
+   + k.rect(xJack-0.45,0.02,xJack+0.45,0.2,`fill="${ART.dark}"`);
+}
+function artCylinder(k,a,b){
+  const m=[a[0]+(b[0]-a[0])*0.55, a[1]+(b[1]-a[1])*0.55];
+  return k.line(a[0],a[1],m[0],m[1],`stroke="${ART.dark}" stroke-width="${Math.max(4,0.42*k.sc)}" stroke-linecap="round"`)
+       + k.line(m[0],m[1],b[0],b[1],`stroke="${ART.steelL}" stroke-width="${Math.max(2.5,0.22*k.sc)}" stroke-linecap="round"`);
+}
+// Решётчатая секция (стрела/гусёк): пояса + раскосы; ширина сужается к концам
+function artLattice(k,p0,p1,wMid,wEnd,col){
+  const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy), ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+  const W=t=>wEnd+(wMid-wEnd)*Math.sin(Math.PI*t);
+  const pt=(t,sg)=>[p0[0]+ux*len*t+nx*sg*W(t)/2, p0[1]+uy*len*t+ny*sg*W(t)/2];
+  const N=Math.max(6,Math.round(len/(wMid*1.1)));
+  let top="",bot="",lace="";
+  for(let i=0;i<=N;i++){ const t=i/N, a=pt(t,1), b=pt(t,-1); top+=(i?"L":"M")+k.P(...a); bot+=(i?"L":"M")+k.P(...b);
+    if(i<N){ const c2=pt((i+1)/N, i%2?1:-1); lace+=`M${k.P(...(i%2?b:a))}L${k.P(...c2)}`; } }
+  const sw=Math.max(1,0.12*k.sc);
+  return `<path d="${lace}" stroke="${col}" stroke-width="${(sw*0.6).toFixed(1)}" fill="none"/><path d="${top}" stroke="${col}" stroke-width="${(sw*1.4).toFixed(1)}" fill="none"/><path d="${bot}" stroke="${col}" stroke-width="${(sw*1.4).toFixed(1)}" fill="none"/>`;
+}
+// Геометрия шасси (x от оси вращения, перёд «−»): точная из базы (chassisGeom) или оценка по габаритной длине
+function chassisOf(c){
+  if(c.chassisGeom) return c.chassisGeom;
+  const Lc=c.dims[0]||11, ob=(c.outriggers||[6,6])[0]/2;
+  return {chFront:-Lc*0.62,chRear:Lc*0.38,axles:truckAxlesEst(c),outr:[-ob,ob],cab:"kamaz",tireR:c.capacity>=70?0.62:0.55,est:true};
+}
+function truckAxlesEst(c){ const Lc=c.dims[0]||11, x0=-Lc*0.62, x1=Lc*0.38, n=c.axles||3; return [...Array(n)].map((_,i)=>x0+2.0+i*(Lc-3.6)/(n-1)); }
+function truckAxles(c){ return chassisOf(c).axles; }
+// Кабина водителя по типу шасси: kamaz — бескапотная со скруглённым передом; mzkt — широкая плоская; ltm/sany — низкая кабина вездеходного шасси
+function artCab(k,type,f){
+  let o="";
+  if(type==="ltm"||type==="sany"){
+    const L=type==="ltm"?2.3:2.5, top=type==="ltm"?3.05:3.25;
+    o+=k.poly([[f,0.75],[f,1.55],[f+0.25,1.75],[f+0.95,top],[f+L,top],[f+L,0.75]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+    o+=k.poly([[f+0.33,1.8],[f+0.98,top-0.12],[f+1.35,top-0.12],[f+1.35,1.8]],`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+    o+=k.rect(f+1.5,1.8,f+L-0.15,top-0.12,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+    o+=k.rect(f-0.05,0.55,f+0.4,0.9,`fill="#374151"`)+k.rect(f-0.03,0.98,f+0.18,1.2,`fill="#fde68a" stroke="#1f2937" stroke-width=".5"`);
+    if(type==="sany") o+=k.rect(f+0.1,1.25,f+0.6,1.42,`fill="#b91c1c"`);
+    return o;
+  }
+  if(type==="mzkt"){
+    const L=2.5, top=3.15;
+    o+=k.poly([[f,0.7],[f,top-0.1],[f+0.1,top],[f+L,top],[f+L,0.7]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+    o+=k.rect(f+0.06,top-1.15,f+0.18,top-0.15,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+    o+=k.rect(f+0.35,top-1.15,f+1.3,top-0.15,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`)+k.rect(f+1.45,top-1.15,f+2.35,top-0.15,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+    o+=k.rect(f+0.3,0.85,f+1.35,top-0.05,`fill="none" stroke="#1f2937" stroke-width=".7"`);
+    for(let i=0;i<5;i++) o+=k.line(f+0.01,0.95+i*0.15,f+0.04,0.95+i*0.15,`stroke="#1f2937" stroke-width="2"`);
+    o+=k.rect(f-0.1,0.45,f+0.3,0.8,`fill="#374151"`)+k.rect(f-0.08,0.55,f+0.04,0.72,`fill="#fde68a"`);
+    return o;
+  }
+  // КАМАЗ: бескапотная, скруглённый верх передка, большая решётка, козырёк
+  const L=2.25, top=3.05;
+  o+=`<path d="M${k.P(f,0.62)} L${k.P(f,top-0.6)} Q${k.P(f,top)} ${k.P(f+0.45,top)} L${k.P(f+L,top)} L${k.P(f+L,0.62)} Z" fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"/>`;
+  o+=k.poly([[f+0.04,top-1.2],[f+0.04,top-0.62],[f+0.12,top-0.25],[f+0.3,top-0.12],[f+0.3,top-1.2]],`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+  o+=k.rect(f+0.5,top-1.2,f+1.45,top-0.2,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`)+k.rect(f+1.7,top-1.2,f+2.1,top-0.2,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".7"`);
+  o+=k.rect(f+0.42,0.92,f+1.55,top-0.08,`fill="none" stroke="#1f2937" stroke-width=".7"`)+k.rect(f+1.3,1.75,f+1.45,1.8,`fill="#1f2937"`);
+  o+=k.rect(f-0.02,top-0.08,f+0.5,top+0.05,`fill="#1f2937"`);                                                          // козырёк
+  for(let i=0;i<5;i++) o+=k.line(f+0.01,0.98+i*0.12,f+0.3,0.98+i*0.12,`stroke="#1f2937" stroke-width=".8"`);
+  o+=k.line(f-0.05,top-0.95,f-0.3,top-0.95,`stroke="#1f2937" stroke-width="1.2"`)+k.rect(f-0.42,top-1.3,f-0.28,top-0.85,`fill="#374151"`);
+  o+=k.rect(f-0.1,0.48,f+0.35,0.84,`fill="#374151"`)+k.rect(f-0.08,0.58,f+0.05,0.74,`fill="#fde68a"`)+k.rect(f+0.55,0.42,f+1.0,0.52,`fill="#374151"`);
+  return o;
+}
+function artTruckSide(c,k,transport){
+  const g=chassisOf(c), f=g.chFront, x1=g.chRear, r=g.tireR, ax=g.axles; let o="";
+  const cabL = g.cab==="mzkt"?2.5:(g.cab==="ltm"?2.3:(g.cab==="sany"?2.5:2.25));
+  o+=k.rect(f+0.2,0.98,x1-0.05,1.48,`fill="#374151"`)+k.rect(f+0.2,1.38,x1-0.05,1.48,`fill="#4b5563"`);
+  if(g.cab==="ltm"||g.cab==="sany"){                                      // вездеходное шасси: сплошной кузов с боковыми ящиками
+    o+=k.rect(f+cabL,0.78,x1-0.05,1.66,`fill="${ART.yel}" stroke="#1f2937" stroke-width="1"`);
+    ax.forEach(x=>o+=`<path d="M${k.P(x-r-0.12,0.78)} A${((r+0.12)*k.sc).toFixed(1)} ${((r+0.12)*k.sc).toFixed(1)} 0 0 1 ${k.P(x+r+0.12,0.78)}" fill="#f3f4f6" stroke="#1f2937"/>`);
+    for(let i=0;i<ax.length-1;i++){ const a=ax[i]+r+0.25, b=ax[i+1]-r-0.25; if(b-a>0.5) o+=k.rect(a,0.92,b,1.45,`fill="#d1a400" stroke="#1f2937" stroke-width=".6"`); }
+  } else {
+    o+=k.rect(f+cabL+0.2,0.62,f+cabL+1.3,1.05,`fill="#9ca3af" stroke="#374151" rx="2"`);
+    o+=k.rect(f+cabL+0.1,1.48,x1-0.1,1.66,`fill="#d1d5db" stroke="#6b7280" stroke-width=".6"`);
+    ax.forEach(x=>o+=`<path d="M${k.P(x-r-0.15,1.0)} A${((r+0.15)*k.sc).toFixed(1)} ${((r+0.15)*k.sc).toFixed(1)} 0 0 1 ${k.P(x+r+0.15,1.0)}" fill="#1f2937" opacity=".85"/>`);
+  }
+  ax.forEach(x=>o+=artWheelD(k,x,r));
+  o+=artCab(k,g.cab,f);
+  // опоры: короба и выдвинутые балки на точных позициях
+  g.outr.forEach((xj,i)=>{ const xb=i===0?Math.max(xj,f+cabL+0.35):Math.min(xj,x1-0.3);
+    o+=k.rect(xb-0.35,0.85,xb+0.35,1.42,`fill="${ART.yelD}" stroke="#1f2937"`);
+    if(transport){ o+=k.rect(xb-0.14,0.7,xb+0.14,0.9,`fill="#6b7280" stroke="#1f2937" stroke-width=".6"`); return; }   // втянуты
+    o+=k.rect(xj-0.16,0.25,xj+0.16,1.3,`fill="#6b7280" stroke="#1f2937" stroke-width=".8"`)+k.rect(xj-0.08,0.15,xj+0.08,0.3,`fill="#d1d5db"`);
+    o+=k.poly([[xj-0.45,0.02],[xj+0.45,0.02],[xj+0.3,0.15],[xj-0.3,0.15]],`fill="#1f2937"`); });
+  o+=k.rect(x1-0.15,1.1,x1,1.35,`fill="#ef4444"`);
+  return o;
+}
+// Поворотная часть: противовес по массе (задняя грань — на хвостовом радиусе, если он известен); dir=-1 — развёрнута для транспорта
+function artTruckUpper(c,k,px,dir,noCW){
+  dir=dir||1; const pz=c.geo.pivotH+1.5, cw=c.counterweight||6;
+  const cwH=Math.min(1.8,0.75+cw/45), cwL=Math.min(2.2,Math.max(0.7,cw/(7.85*2.3*cwH)*1.6));
+  const back = c.tail ? -c.tail : px-0.45-cwL;                           // задняя грань противовеса
+  let o="";
+  o+=k.rect(-1.05,1.66,1.05,1.9,`fill="#6b7280" stroke="#1f2937" stroke-width=".8"`);
+  for(let i=-4;i<=4;i++) o+=k.line(i*0.22,1.66,i*0.22,1.9,`stroke="#374151" stroke-width=".5"`);
+  o+=k.poly([[back+0.2,1.9],[back+0.2,2.45],[px-0.2,2.6],[1.7,2.6],[1.95,2.2],[1.95,1.9]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+  if(!noCW){ o+=k.rect(back,1.95,back+cwL,1.95+cwH,`fill="#374151" stroke="#1f2937"`);
+    const np=Math.max(2,Math.round(cwH/0.3)); for(let i=1;i<np;i++) o+=k.line(back,1.95+i*cwH/np,back+cwL,1.95+i*cwH/np,`stroke="#6b7280"`); }
+  o+=k.rect(px-0.35,2.3,px+0.55,3.0,`fill="#4b5563" stroke="#1f2937"`)+k.circ(px+0.1,2.65,0.3,`fill="#9ca3af" stroke="#1f2937"`)+k.circ(px+0.1,2.65,0.12,`fill="#374151"`);
+  o+=k.poly([[px-0.5,2.4],[px+0.6,2.4],[px+0.25,pz+0.15],[px-0.25,pz+0.15]],`fill="${ART.yelD}" stroke="#1f2937"`);
+  o+=k.poly([[0.55,2.6],[0.55,4.0],[1.6,4.0],[1.95,3.35],[1.95,2.6]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+  o+=k.poly([[0.67,2.85],[0.67,3.88],[1.53,3.88],[1.82,3.36],[1.82,2.85]],`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`)+k.line(1.2,2.85,1.2,3.88,`stroke="#1f2937" stroke-width=".6"`);
+  if(dir<0){ const cx=k.X(0); o=`<g transform="translate(${cx},0) scale(-1,1) translate(${-cx},0)">${o}</g>`; }
+  return o;
+}
+
+function artWheelD(k,x,r){
+  return k.circ(x,r,r,`fill="#111827"`)+k.circ(x,r,r*0.86,`fill="none" stroke="#4b5563" stroke-width="${Math.max(1,0.06*k.sc)}" stroke-dasharray="${Math.max(1,0.08*k.sc)} ${Math.max(1,0.06*k.sc)}"`)
+   +k.circ(x,r,r*0.55,`fill="#d1d5db" stroke="#374151"`)+k.circ(x,r,r*0.38,`fill="#9ca3af"`)
+   +[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3; return k.circ(x+Math.cos(a)*r*0.3,r+Math.sin(a)*r*0.3,0.03,`fill="#374151"`);}).join("")+k.circ(x,r,r*0.12,`fill="#374151"`);
+}
+// Телескопическая стрела: коробчатые секции с поясами, оголовок с блоками, пята с проушиной
+function artTeleBoom(c,k,p0,p1,nSec,minLen){
+  const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
+  const s=k.sc, Lpx=len*s, sec=Math.min(len,minLen*0.95), sw=Math.max(.6,0.04*s);
+  let g=`<g transform="translate(${k.X(p0[0]).toFixed(1)},${k.Y(p0[1]).toFixed(1)}) rotate(${(-ang).toFixed(2)})">`;
+  for(let i=nSec-1;i>=0;i--){
+    const st=(nSec>1? i*(len-sec)/(nSec-1):0)*s, w=(1.0-0.11*i)*s, l=(i===nSec-1? len*s-st : sec*s), x2=st+l;
+    // коробчатое сечение: верхний пояс скошен к нижнему у торца
+    g+=`<path d="M${st.toFixed(1)},${(-w/2).toFixed(1)} L${(x2-0.25*w).toFixed(1)},${(-w/2).toFixed(1)} L${x2.toFixed(1)},${(-w/4).toFixed(1)} L${x2.toFixed(1)},${(w/2).toFixed(1)} L${st.toFixed(1)},${(w/2).toFixed(1)} Z" fill="${i%2?ART.yelL:ART.yel}" stroke="#1f2937" stroke-width="${sw*1.6}"/>`;
+    g+=`<line x1="${(st+0.15*s).toFixed(1)}" y1="${(-w/2+0.12*s).toFixed(1)}" x2="${(x2-0.35*w).toFixed(1)}" y2="${(-w/2+0.12*s).toFixed(1)}" stroke="#c99400" stroke-width="${sw}"/>`;
+    if(i>0) g+=`<rect x="${st.toFixed(1)}" y="${(-w/2-0.04*s).toFixed(1)}" width="${(0.3*s).toFixed(1)}" height="${(w+0.08*s).toFixed(1)}" fill="#374151" opacity=".55"/>`; // направляющие
+  }
+  g+=`<circle cx="0" cy="0" r="${(0.32*s).toFixed(1)}" fill="#9ca3af" stroke="#1f2937"/><circle cx="0" cy="0" r="${(0.12*s).toFixed(1)}" fill="#1f2937"/>`;
+  // оголовок с двумя блоками
+  g+=`<rect x="${(Lpx-0.3*s).toFixed(1)}" y="${(-0.6*s).toFixed(1)}" width="${(0.95*s).toFixed(1)}" height="${(1.05*s).toFixed(1)}" rx="3" fill="#4b5563" stroke="#1f2937"/>`;
+  [[0.35,0.05],[0.05,-0.15]].forEach(([u,v])=>g+=`<circle cx="${(Lpx+u*s).toFixed(1)}" cy="${(v*s).toFixed(1)}" r="${(0.36*s).toFixed(1)}" fill="#d1d5db" stroke="#1f2937"/><circle cx="${(Lpx+u*s).toFixed(1)}" cy="${(v*s).toFixed(1)}" r="${(0.1*s).toFixed(1)}" fill="#374151"/>`);
+  return g+`</g>`;
+}
+// Крюковая подвеска: обоймы с блоками, щёки, траверса, крюк
+function artHook(k,xh,yHead,yHook){
+  const s=k.sc; let o="";
+  [-0.18,-0.06,0.06,0.18].forEach(d=>o+=k.line(xh+d,yHead,xh+d*0.8,yHook+1.25,`stroke="#1f2937" stroke-width=".9"`));
+  o+=k.rect(xh-0.42,yHook+0.45,xh+0.42,yHook+1.3,`fill="${ART.yel}" stroke="#1f2937" rx="3"`);
+  o+=k.circ(xh,yHook+0.95,0.3,`fill="#d1d5db" stroke="#1f2937"`)+k.circ(xh,yHook+0.95,0.09,`fill="#374151"`);
+  o+=k.rect(xh-0.2,yHook+0.32,xh+0.2,yHook+0.45,`fill="#374151"`);
+  o+=`<path d="M${k.P(xh,yHook+0.32)} L${k.P(xh,yHook+0.18)} A${(0.2*s).toFixed(1)} ${(0.2*s).toFixed(1)} 0 1 1 ${k.P(xh+0.22,yHook+0.04)}" fill="none" stroke="#1f2937" stroke-width="${Math.max(1.8,0.11*s).toFixed(1)}" stroke-linecap="round"/>`;
+  return o;
+}
+// Гусеничный кран: тележки с башмаками, ведущее колесо, натяжное колесо, катки, рама, платформа, противовес, кабина, мачта
+function artCrawlerBase(c,k,slcw,slr,stub){
+  let o=""; const Lt=(c.tracks&&c.tracks.length)||10, x0=-Lt/2, x1=Lt/2, h=(c.tracks&&c.tracks.height)||1.45, up=c.upper||{};
+  const rr=h/2, s=k.sc;
+  // гусеничная лента: контур + башмаки
+  o+=`<rect x="${k.X(x0).toFixed(1)}" y="${k.Y(h).toFixed(1)}" width="${(Lt*s).toFixed(1)}" height="${(h*s).toFixed(1)}" rx="${(rr*s).toFixed(1)}" fill="#1f2937"/>`;
+  const nSh=Math.round(Lt/0.38); for(let i=0;i<=nSh;i++){ const x=x0+rr+i*(Lt-2*rr)/nSh; o+=k.rect(x-0.04,0,x+0.04,0.12,`fill="#6b7280"`)+k.rect(x-0.04,h-0.12,x+0.04,h,`fill="#6b7280"`); }
+  o+=`<rect x="${k.X(x0+0.18).toFixed(1)}" y="${k.Y(h-0.18).toFixed(1)}" width="${((Lt-0.36)*s).toFixed(1)}" height="${((h-0.36)*s).toFixed(1)}" rx="${((rr-0.18)*s).toFixed(1)}" fill="#4b5563"/>`;
+  // ведущее (зубчатое) и натяжное колёса, опорные катки
+  const sp=x1-rr, id=x0+rr;
+  o+=k.circ(sp,rr,rr*0.82,`fill="#9ca3af" stroke="#1f2937"`); for(let i=0;i<10;i++){const a=i*Math.PI/5; o+=k.circ(sp+Math.cos(a)*rr*0.72,rr+Math.sin(a)*rr*0.72,0.06,`fill="#1f2937"`);} o+=k.circ(sp,rr,rr*0.25,`fill="#374151"`);
+  o+=k.circ(id,rr,rr*0.8,`fill="#9ca3af" stroke="#1f2937"`)+k.circ(id,rr,rr*0.25,`fill="#374151"`);
+  const nR=Math.max(6,Math.round((Lt-2*h)/0.8)); for(let i=0;i<nR;i++){ const x=id+rr+0.4+i*(sp-id-2*rr-0.8)/(nR-1); o+=k.circ(x,0.38,0.24,`fill="#6b7280" stroke="#1f2937"`); }
+  [-Lt*0.22,0,Lt*0.22].forEach(x=>o+=k.circ(x,h-0.2,0.13,`fill="#6b7280"`));
+  o+="<!--upper-->";
+  // ходовая рама, противовес на базе, ОПУ
+  const ub=up.base||h+0.25;
+  o+=k.rect(-2.4,h,2.4,ub-0.2,`fill="#374151" stroke="#1f2937"`)+k.rect(-1.4,ub-0.2,1.4,ub,`fill="#6b7280" stroke="#1f2937"`);
+  // поворотная платформа до точного выноса противовеса
+  const rear=up.rear||7.2, top=up.top||(ub+3.4);
+  o+=k.poly([[-rear+1.2,ub],[-rear+1.2,ub+1.4],[0.3,ub+1.9],[2.9,ub+1.9],[2.9,ub]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+  for(let i=0;i<4;i++) o+=k.rect(-rear+2.0+i*0.9,ub+0.5,-rear+2.6+i*0.9,ub+1.1,`fill="#d1a400" stroke="#1f2937" stroke-width=".6"`); // жалюзи моторного отсека
+  // задний противовес — плиты до выноса rear и высоты top
+  o+=k.rect(-rear,ub+0.1,-rear+1.4,top,`fill="#374151" stroke="#1f2937"`);
+  const np=Math.max(3,Math.round((top-ub-0.1)/0.5)); for(let i=1;i<np;i++) o+=k.line(-rear,ub+0.1+i*(top-ub-0.1)/np,-rear+1.4,ub+0.1+i*(top-ub-0.1)/np,`stroke="#6b7280"`);
+  // кабина крановщика
+  o+=k.poly([[1.5,ub+1.9],[1.5,ub+3.7],[2.8,ub+3.7],[3.25,ub+2.9],[3.25,ub+1.9]],`fill="${ART.yel}" stroke="#1f2937" stroke-width="1.2"`);
+  o+=k.poly([[1.65,ub+2.1],[1.65,ub+3.55],[2.72,ub+3.55],[3.1,ub+2.9],[3.1,ub+2.1]],`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+  // мачта и ванты
+  // деррик (LR 1300-2): деррик-стрела к оголовку над подвесным противовесом; радиус противовеса — из техлиста, длина деррик-стрелы — условно
+  const dr=c.derrick, dR=dr?(dr.r[0]+dr.r[1])/2:0, dLen=28;
+  const mastTop = stub ? [-1.9,ub+6.2] : dr ? [-dR, ub+1.6+Math.sqrt(dLen*dLen-(dR-1)*(dR-1))] : [-3.6,h+15];
+  o+=artLattice(k,[-1.0,ub+1.6],mastTop,dr&&!stub?2.2:1.4,dr&&!stub?1.0:0.7,ART.yelD);
+  if(stub){}
+  else if(dr){
+    const tw=4.2, th=2.2;                                                   // поддон подвесного противовеса
+    o+=k.rect(-dR-tw/2,0.35,-dR+tw/2,0.35+th,`fill="#374151" stroke="#1f2937"`); for(let i=1;i<4;i++) o+=k.line(-dR-tw/2,0.35+i*th/4,-dR+tw/2,0.35+i*th/4,`stroke="#6b7280"`);
+    o+=k.line(mastTop[0]-0.4,mastTop[1],-dR-1.2,0.35+th,`stroke="#1f2937" stroke-width="1.2"`)+k.line(mastTop[0]+0.4,mastTop[1],-dR+1.2,0.35+th,`stroke="#1f2937" stroke-width="1.2"`);
+    o+=`<text x="${k.X(-dR-tw/2).toFixed(1)}" y="${(k.Y(0.35+th)-6).toFixed(1)}" font-size="10" fill="#374151">противовес до ${dr.cw} т, R ${fmt(dr.r[0],1)}–${fmt(dr.r[1],1)} м</text>`;
+  }
+  else if(slcw>0){
+    const xs=-slr, hh=Math.min(4,0.9+slcw/70);
+    o+=k.rect(xs-2.2,0.1,xs+2.2,0.1+hh,`fill="#374151" stroke="#1f2937"`); for(let i=1;i<4;i++) o+=k.line(xs-2.2,0.1+i*hh/4,xs+2.2,0.1+i*hh/4,`stroke="#6b7280"`);
+    o+=k.line(mastTop[0],mastTop[1],xs,0.1+hh,`stroke="#1f2937" stroke-width="1.2"`);
+    o+=`<text x="${k.X(xs-2.2).toFixed(1)}" y="${(k.Y(0)+14).toFixed(1)}" font-size="10" fill="#374151">суперлифт ${slcw} т</text>`;
+  } else o+=k.line(mastTop[0],mastTop[1],-rear+0.7,top,`stroke="#1f2937" stroke-width="1.2"`);
+  return {o,mastTop};
+}
+
+// Шасси автокрана с кормы: сдвоенные колёса, рама, поперечные балки опор, гидроцилиндры, башмаки, фонари
+function artTruckEnd(c,k){
+  const Wc=c.dims[1]||2.55, ob=c.outriggers[1]/2, r=c.capacity>=70?0.62:0.55; let o="";
+  [-1,1].forEach(sg=>{ const xj=sg*ob, xb=sg*(Wc/2-0.15);
+    o+=k.rect(Math.min(xb,xj),1.02,Math.max(xb,xj),1.26,`fill="${ART.yel}" stroke="#1f2937" stroke-width=".8"`);
+    o+=k.rect(xj-0.16,0.25,xj+0.16,1.3,`fill="#6b7280" stroke="#1f2937" stroke-width=".8"`)+k.rect(xj-0.08,0.15,xj+0.08,0.3,`fill="#d1d5db"`);
+    o+=k.poly([[xj-0.45,0.02],[xj+0.45,0.02],[xj+0.3,0.15],[xj-0.3,0.15]],`fill="#1f2937"`);
+    // сдвоенные шины
+    [0.36,0.36+0.33].forEach(d=>{ const x=sg*(Wc/2-d); o+=k.rect(x-0.15,0.02,x+0.15,2*r,`fill="#111827" rx="4"`)+k.rect(x-0.1,r-0.22,x+0.1,r+0.22,`fill="#6b7280"`); });
+    o+=k.rect(sg>0?Wc/2-0.9:-Wc/2,2*r+0.02,sg>0?Wc/2:-Wc/2+0.9,2*r+0.12,`fill="#1f2937"`);          // брызговик
+    o+=k.rect(sg*(Wc/2-0.25)-0.12,1.12,sg*(Wc/2-0.25)+0.12,1.3,`fill="#ef4444"`);                   // фонарь
+  });
+  o+=k.rect(-0.55,0.95,0.55,1.5,`fill="#374151"`)+k.rect(-Wc/2+0.1,1.45,Wc/2-0.1,1.66,`fill="#d1d5db" stroke="#6b7280" stroke-width=".6"`);
+  o+=k.rect(-0.4,0.5,0.4,0.95,`fill="#4b5563"`)+k.rect(-0.25,0.62,0.25,0.78,`fill="#f9fafb" stroke="#1f2937" stroke-width=".5"`); // мост, номер
+  return o;
+}
+// Гусеничная тележка с торца: две гусеницы на колее, ходовая рама
+function artCrawlerEnd(c,k){
+  const t=c.tracks||{width:8,shoe:1.2,height:1.45}, W=t.width, sh=t.shoe, h=t.height; let o="";
+  [-1,1].forEach(sg=>{ const xa=sg>0?W/2-sh:-W/2, xb=xa+sh;
+    o+=k.rect(xa,0,xb,h,`fill="#1f2937" rx="3"`)+k.rect(xa+0.12,0.15,xb-0.12,h-0.15,`fill="#4b5563"`);
+    for(let i=1;i<5;i++) o+=k.line(xa+i*sh/5,0,xa+i*sh/5,0.12,`stroke="#6b7280"`); });
+  o+=k.rect(-W/2+sh,h*0.35,W/2-sh,h*0.8,`fill="#374151" stroke="#1f2937"`)+k.rect(-1.6,h*0.8,1.6,h+0.25,`fill="#374151" stroke="#1f2937"`);
+  return o;
+}
+// ---------- Крупный чертёж крана с габаритами из базы: вид сбоку и с торца
+function craneCloseupSVG(c){
+  const W=1100,H=430, gnd=320, dimC="#475467";
+  const isCr=c.type==="crawler", g=c.geo;
+  const Lc = isCr ? ((c.upper&&c.upper.rear)||c.tracks.length/2)+c.tracks.length/2 : c.dims[0];
+  const Wd = isCr ? c.tracks.width : Math.max(c.outriggers[1], c.dims[1]);
+  const Hc = isCr ? Math.max((c.upper&&c.upper.top)||6, ((c.upper&&c.upper.base)||c.tracks.height+0.25)+7) : Math.max(c.dims[2]||4, g.pivotH+2.6);
+  const sc=Math.min(600/(Lc+6), 330/(Wd+3), (gnd-30)/(Hc+3));
+  const k1x0=40, side0 = isCr ? -((c.upper&&c.upper.rear)||c.tracks.length/2) : Math.min(chassisOf(c).chFront, -c.geo.pivotX - c.boom[0]);
+  const k1=artCtx(x=>k1x0+(x-side0+1.5)*sc, y=>gnd-y*sc, sc);
+  const ex0=700+ (330-(Wd)*sc)/2 + Wd/2*sc;
+  const k2=artCtx(x=>ex0+x*sc, y=>gnd-y*sc, sc);
+  const ar=`marker-start="url(#cz)" marker-end="url(#cz)"`;
+  const hd=(k,a,b,y,t)=>`<line x1="${k.X(a)}" y1="${y}" x2="${k.X(b)}" y2="${y}" stroke="${dimC}" ${ar}/><text x="${(k.X(a)+k.X(b))/2}" y="${y-4}" text-anchor="middle" font-size="11" fill="${dimC}">${t}</text>`;
+  const vd=(k,x,a,b,t)=>`<line x1="${x}" y1="${k.Y(a)}" x2="${x}" y2="${k.Y(b)}" stroke="${dimC}" ${ar}/><text x="${x+5}" y="${(k.Y(a)+k.Y(b))/2+4}" font-size="11" fill="${dimC}">${t}</text>`;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,Arial,sans-serif" font-size="11">
+  <defs><marker id="cz" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="${dimC}"/></marker></defs>
+  <clipPath id="czc"><rect x="2" y="60" width="${W-4}" height="${H-62}"/></clipPath>
+  <rect x="1" y="1" width="${W-2}" height="${H-2}" fill="#fff" stroke="#d5d9e0"/>
+  <text x="16" y="22" font-weight="600" font-size="13">${esc(c.maker)} ${esc(c.model)} — габариты</text>
+  <text x="${W-16}" y="22" text-anchor="end" font-size="10.5" fill="#b45309">размеры — из базы (паспорт/чертёж); форма деталей — условная</text>
+  <line x1="20" y1="${gnd}" x2="660" y2="${gnd}" stroke="#1f2937" stroke-width="1.5"/><line x1="690" y1="${gnd}" x2="${W-20}" y2="${gnd}" stroke="#1f2937" stroke-width="1.5"/>
+  <text x="20" y="44" fill="#667085">вид сбоку</text><text x="690" y="44" fill="#667085">${isCr?"вид с торца гусениц":"вид с кормы"}</text>`;
+  const px=g.pivotX, pz=g.pivotH+1.5;
+  if(isCr){
+    const r=artCrawlerBase(c,k1,0,0,true);
+    const ang=72*Math.PI/180, Lb=6.5;                                  // фрагмент стрелы: её длина на этом чертеже не показывается
+    o+=`<g clip-path="url(#czc)">`+r.o+artLattice(k1,[px,pz],[px+Lb*Math.cos(ang),pz+Lb*Math.sin(ang)],2.0,1.9,ART.yelD)+`</g>`;
+    const ub=(c.upper&&c.upper.base)||c.tracks.height+0.25, top=(c.upper&&c.upper.top)||ub+3.4;
+    o+=artCrawlerEnd(c,k2)+k2.rect(-1.8,ub,1.8,ub+1.9,`fill="${ART.yel}" stroke="#1f2937"`)+k2.rect(-2.2,ub+0.1,-0.6,top,`fill="#374151" stroke="#1f2937"`)
+      +k2.rect(0.4,ub+1.9,1.7,ub+3.7,`fill="${ART.yel}" stroke="#1f2937"`)+k2.rect(0.55,ub+2.1,1.55,ub+3.55,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+    const t=c.tracks;
+    o+=hd(k1,-t.length/2,t.length/2,gnd+20,`гусеницы ${fmt(t.length,3)} м`);
+    if(c.upper&&c.upper.rear) o+=hd(k1,-c.upper.rear,0,gnd+48,`вынос противовеса ${fmt(c.upper.rear,3)} м`);
+    if(c.upper&&c.upper.top) o+=vd(k1,k1.X(-c.upper.rear)-12,0,c.upper.top,`${fmt(c.upper.top,2)} м`);
+    o+=`<line x1="${k1.X(px)}" y1="${k1.Y(0)}" x2="${k1.X(px)}" y2="${k1.Y(pz)}" stroke="#b45309" stroke-dasharray="3 2"/><circle cx="${k1.X(px)}" cy="${k1.Y(pz)}" r="3" fill="#b45309"/><text x="${k1.X(px)+6}" y="${k1.Y(pz)-6}" font-size="11" fill="#b45309">пята ${fmt(pz,2)} м</text>`;
+    o+=hd(k2,-t.width/2,t.width/2,gnd+20,`по гусеницам ${fmt(t.width,3)} м`);
+    o+=hd(k2,-t.width/2+t.shoe/2,t.width/2-t.shoe/2,gnd+48,`колея ${fmt(t.width-t.shoe,3)} м · башмак ${fmt(t.shoe*1000,0)} мм`);
+    o+=vd(k2,k2.X(t.width/2)+10,0,t.height,`${fmt(t.height,3)} м`);
+    if(c.tail) o+=`<text x="20" y="${H-10}" fill="${dimC}">хвостовой радиус поворотной части ${fmt(c.tail,3)} м · ось вращения — в центре гусениц</text>`;
+  } else {
+    const ptr=-px;                                                     // пята в транспорте — со стороны кормы
+    o+=`<g clip-path="url(#czc)">`+artTruckSide(c,k1,true)+artTruckUpper(c,k1,px,-1,c.type==="allterrain");
+    // стрела в транспортном положении — над кабиной, минимальная длина; оголовок — на габаритной длине
+    o+=artTeleBoom(c,k1,[ptr,pz],[ptr-c.boom[0],Math.max(pz,(c.dims[2]||3.8)-0.5)],c.capacity>=70?6:c.capacity>=50?5:c.capacity>=32?4:3,c.boom[0]);
+    o+=`</g>`+artTruckEnd(c,k2)+artTruckUpperEnd(c,k2);
+    const gC=chassisOf(c), x0=gC.chRear-c.dims[0];
+    o+=hd(k1,x0,gC.chRear,gnd+20,`длина ${fmt(c.dims[0],2)} м`);
+    o+=hd(k1,gC.outr[0],gC.outr[1],gnd+48,`база опор вдоль ${fmt(c.outriggers[0],2)} м`);
+    if(c.dims[2]) o+=vd(k1,k1.X(gC.chRear)+10,0,c.dims[2],`${fmt(c.dims[2],2)} м`);
+    o+=hd(k2,-c.dims[1]/2,c.dims[1]/2,gnd+20,`ширина ${fmt(c.dims[1],2)} м`);
+    o+=hd(k2,-c.outriggers[1]/2,c.outriggers[1]/2,gnd+48,`база опор поперёк ${fmt(c.outriggers[1],2)} м`);
+    const gA=chassisOf(c), dd=gA.axles.slice(1).map((v,i)=>v-gA.axles[i]);
+    const ab=`оси: ${gA.axles.length} шт., база ${dd.map(v=>fmt(v,2)).join(" + ")} м${gA.est?" (расстановка условная)":""}`;
+    o+=`<text x="20" y="${H-10}" fill="${dimC}">${ab}${c.tail?` · хвостовой радиус ${fmt(c.tail,2)} м`:""} · стрела ${fmt(c.boom[0],1)}–${fmt(c.boom[1],1)} м</text>`;
+  }
+  return o+"</svg>";
+}
+// Поворотная часть автокрана с кормы
+function artTruckUpperEnd(c,k){
+  let o=k.rect(-1.0,1.66,1.0,1.9,`fill="#6b7280" stroke="#1f2937"`);
+  o+=k.rect(-1.25,1.9,1.25,3.05,`fill="#374151" stroke="#1f2937"`); for(let i=1;i<4;i++) o+=k.line(-1.25,1.9+i*0.29,1.25,1.9+i*0.29,`stroke="#6b7280"`);
+  o+=k.rect(0.3,2.6,1.25,4.0,`fill="${ART.yel}" stroke="#1f2937"`)+k.rect(0.42,2.85,1.13,3.85,`fill="${ART.glass}" stroke="#1f2937" stroke-width=".8"`);
+  return o;
+}
+
+// ---------- Визуализация крана без размеров и графиков (справочник)
+function craneViewSVG(c,pose){
+  const W=1100,H=620, isCr=c.type==="crawler", g=c.geo, px=g.pivotX, pz=g.pivotH+1.5;
+  const work = isCr || pose!=="transport";
+  // геометрия стрелы в рабочем положении
+  const L = c.boom[0], ang=(isCr?72:55)*Math.PI/180;                    // стрела минимальной длины (реальный размер)
+  const tip = work ? [px+L*Math.cos(ang), pz+L*Math.sin(ang)] : [-px-c.boom[0], Math.max(pz,(c.dims[2]||3.8)-0.5)];   // верх уложенной стрелы — на паспортной высоте
+  const gV = isCr ? null : chassisOf(c);
+  const xs0 = isCr ? -Math.max((c.upper&&c.upper.rear)||(c.tracks?c.tracks.length/2:6), c.derrick?c.derrick.r[1]+1.5:0)-1 : Math.min(gV.chFront, tip[0], -(c.tail||0))-1;
+  const xs1 = Math.max(isCr?(c.tracks?c.tracks.length/2:6):gV.chRear, tip[0])+1.5;
+  const ys1 = Math.max(work?tip[1]+1.5:0, isCr?((c.upper&&c.upper.top)||6)+1:(c.dims[2]||4)+1, c.derrick?30:0);
+  const sideW=780, sc=Math.min((sideW-60)/(xs1-xs0),(H-110)/ys1);
+  const gnd=H-50;
+  const k1=artCtx(x=>40+(x-xs0)*sc, y=>gnd-y*sc, sc);
+  const ew = isCr ? (c.tracks?c.tracks.width:8) : Math.max(c.outriggers[1],c.dims[1]);
+  const eh = isCr ? ((c.upper&&c.upper.top)||6) : Math.max(c.dims[2]||4,4.2);
+  const sc2=Math.min(260/(ew+1), (H-130)/(eh+1), 60);
+  const k2=artCtx(x=>sideW+150+x*sc2, y=>gnd-y*sc2, sc2);
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,Arial,sans-serif">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4fb"/><stop offset="1" stop-color="#fbfcfe"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sky)"/>
+  <rect x="0" y="${gnd}" width="${W}" height="${H-gnd}" fill="#e7e2d6"/><line x1="0" y1="${gnd}" x2="${W}" y2="${gnd}" stroke="#a8a29e" stroke-width="2"/>
+  <text x="24" y="34" font-size="18" font-weight="700" fill="#1f2937">${esc(c.maker)} ${esc(c.model)}</text>
+  <text x="24" y="56" font-size="13" fill="#6b7280">${CTYPE[c.type]} · ${c.capacity} т · ${work?"рабочее положение":"транспортное положение"}</text>
+  <text x="${sideW+150}" y="${gnd+30}" text-anchor="middle" font-size="12" fill="#6b7280">${isCr?"с торца гусениц":"с кормы"}</text>
+  <text x="${40+(0-xs0)*sc}" y="${gnd+30}" text-anchor="middle" font-size="12" fill="#6b7280">вид сбоку</text>`;
+  if(isCr){
+    const r=artCrawlerBase(c,k1,0,0); o+=r.o;
+    o+=artLattice(k1,[px,pz],tip,2.2,0.9,ART.yelD)+k1.line(r.mastTop[0],r.mastTop[1],tip[0],tip[1],`stroke="#1f2937" stroke-width="1.2"`);
+    o+=k1.circ(tip[0],tip[1],0.5,`fill="#9ca3af" stroke="#1f2937"`)+artHook(k1,tip[0],tip[1]-0.3,Math.max(2.5,tip[1]*0.35));
+    o+=artCrawlerEnd(c,k2)+k2.rect(-1.6,(c.tracks?c.tracks.height:1.45)+0.25,1.6,((c.upper&&c.upper.top)||5),`fill="${ART.yel}" stroke="#1f2937"`)
+      +k2.rect(-1.6,((c.upper&&c.upper.top)||5)-2.2,-0.4,((c.upper&&c.upper.top)||5),`fill="#374151" stroke="#1f2937"`);
+  } else {
+    o+=artTruckSide(c,k1,!work)+artTruckUpper(c,k1,px,work?1:-1,!work&&c.type==="allterrain");
+    const nSec=c.capacity>=70?6:c.capacity>=50?5:c.capacity>=32?4:3;
+    if(work) o+=artCylinder(k1,[px+1.3,2.05],[px+(tip[0]-px)*0.3,pz+(tip[1]-pz)*0.3]);
+    o+=artTeleBoom(c,k1,work?[px,pz]:[-px,pz],tip,nSec,c.boom[0]);
+    if(work) o+=artHook(k1,tip[0]+0.3,tip[1]-0.3,Math.max(1.5,tip[1]*0.45));
+    o+=artTruckEnd(c,k2)+artTruckUpperEnd(c,k2);
+  }
+  return o+"</svg>";
+}
+
+// ---------- Векторный чертёж: кран + дуги ГВХ + рабочая точка
+function craneSVG(c, opts={}){
+  const W=1100,H=700, pad={l:60,r:30,t:40,b:70};
+  const all=boomsOf(c);
+  const grp = opts.boom ? groupOf(c,opts.boom) : (opts.group || groupOf(c,all[0]));
+  const booms = all.filter(k=>groupOf(c,k)===grp);
+  const maxR=Math.max(...booms.map(L=>ptsOf(c,L).at(-1)[0]), opts.R||0)+2;
+  const maxH=Math.max(...booms.map(L=>hookH(c,L,ptsOf(c,L)[0][0])||0), opts.Hreq||0)+4;
+  const xmin = c.type==="crawler" ? -Math.max(9, (c.variant&&c.variant.slcw>0? c.variant.slr+3.5 : 0), c.derrick?c.derrick.r[1]+2:0) : Math.min(chassisOf(c).chFront, -(c.tail||0))-1;
+  const sc=Math.min((W-pad.l-pad.r)/(maxR-xmin),(H-pad.t-pad.b)/maxH);
+  const X=x=>pad.l+(x-xmin)*sc, Y=y=>H-pad.b-y*sc;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Arial, sans-serif" font-size="11">
+  <rect x="1" y="1" width="${W-2}" height="${H-2}" fill="#fff" stroke="#1d2430"/>`;
+  // сетка
+  const step = maxR>40?5:2;
+  for(let x=0;x<=maxR;x+=step) o+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(maxH)}" stroke="#eaecf0"/><text x="${X(x)}" y="${Y(0)+16}" text-anchor="middle" fill="#667085">${x}</text>`;
+  for(let y=0;y<=maxH;y+=step) o+=`<line x1="${X(xmin)}" y1="${Y(y)}" x2="${X(maxR)}" y2="${Y(y)}" stroke="#eaecf0"/><text x="${pad.l-6}" y="${Y(y)+4}" text-anchor="end" fill="#667085">${y}</text>`;
+  o+=`<text x="${X(maxR)}" y="${H-12}" text-anchor="end" fill="#475467">Вылет, м</text><text x="14" y="${pad.t-12}" fill="#475467">Высота крюка, м</text>`;
+  o+=`<line x1="${X(xmin)}" y1="${Y(0)}" x2="${X(maxR)}" y2="${Y(0)}" stroke="#1d2430" stroke-width="1.5"/>`;
+  // кран: детальная векторная графика по габаритам из базы
+  const k=artCtx(X,Y,sc), side=opts.orient==="side", gg=c.geo;
+  let mastTop=null, body="";
+  if(c.type==="crawler"){
+    const v=c.variant||{slcw:0,slr:0}; const r=artCrawlerBase(c,k,v.slcw,v.slr); mastTop=r.mastTop;
+    body+= (side && c.tracks) ? r.o.replace(/^[\s\S]*?<!--upper-->/,"")+artCrawlerEnd(c,k) : r.o;
+    body+= c.tracks ? `<text x="${X(xmin)+4}" y="${Y(0)+60}" fill="#475467">гусеницы ${fmt(c.tracks.length,2)} × ${fmt(c.tracks.width,2)} м, хвостовой радиус ${fmt(c.tail,2)} м</text>` : `<text x="${X(xmin)+4}" y="${Y(0)+60}" fill="#b45309">гусеничный кран — габариты условные (нет в данных)</text>`;
+  } else {
+    body+= side ? artTruckEnd(c,k) : artTruckSide(c,k);
+    body+= artTruckUpper(c,k,gg.pivotX);
+    if(!side){ const gS=chassisOf(c), x0=gS.chFront, Lc=gS.chRear-gS.chFront, yy=Y(0)+20;
+      body+=`<line x1="${X(x0)}" y1="${yy}" x2="${X(x0+Lc)}" y2="${yy}" stroke="#475467" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="${X(x0+Lc/2)}" y="${yy+12}" text-anchor="middle" font-size="10" fill="#475467">шасси ${fmt(Lc,2)} м${gS.est?" (оценка)":""}</text>`;
+      if(c.dims[2]) body+=`<line x1="${X(x0+Lc)+10}" y1="${Y(0)}" x2="${X(x0+Lc)+10}" y2="${Y(c.dims[2])}" stroke="#475467" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="${X(x0+Lc)+14}" y="${Y(c.dims[2])+10}" font-size="10" fill="#475467">H ${fmt(c.dims[2],2)} м</text>`;
+    }
+    body+=`<text x="${X(xmin)+4}" y="${Y(0)+60}" text-anchor="start" fill="#475467">опорный контур ${fmt(c.outriggers[0],2)} × ${fmt(c.outriggers[1],2)} м${side?" · вид с кормы":" · вид сбоку"}</text>`;
+  }
+  // стрела в транспортном/рабочем положении рисуется ниже; без рабочей точки — стрела под 60° на средней длине
+  o+=body;
+  // дуги ГВХ
+  booms.forEach(L=>{
+    const pts=ptsOf(c,L), sel=(L===opts.boom);
+    const r0=pts[0][0], r1=pts.at(-1)[0];
+    let d="";
+    for(let i=0;i<=40;i++){ const r=r0+(r1-r0)*i/40, h=hookH(c,L,r); if(h==null) continue; d+=(d?"L":"M")+X(r).toFixed(1)+" "+Y(h).toFixed(1); }
+    o+=`<path d="${d}" fill="none" stroke="${sel?"#1f5fbf":"#98a2b3"}" stroke-width="${sel?2.6:1.2}"/>`;
+    let lastLbl=null;
+    pts.forEach(([r,q])=>{ const h=hookH(c,L,r); if(h==null) return;
+      o+=`<circle cx="${X(r)}" cy="${Y(h)}" r="${sel?3.2:2.2}" fill="${sel?"#1f5fbf":"#475467"}"/>`;
+      const far = !lastLbl || Math.hypot(X(r)-lastLbl[0],Y(h)-lastLbl[1]) > (sel?26:20);   // подписи не налезают друг на друга
+      if((sel||opts.labelAll) && far) lastLbl=[X(r),Y(h)];
+      if((sel||opts.labelAll) && far) o+=`<text x="${X(r)+4}" y="${Y(h)-4}" font-size="${sel?11:9}" fill="${sel?"#1f5fbf":"#667085"}">${fmt(q,q<10?2:1).replace(/,?0+$/,"")}</text>`;
+    });
+    const hl=hookH(c,L,r0);
+    o+=`<text x="${X(r0)-4}" y="${Y(hl)-6}" text-anchor="end" font-size="10.5" font-weight="${sel?"bold":"normal"}" fill="${sel?"#1f5fbf":"#475467"}">${confOf(c,L).jib?confOf(c,L).jib+" м":fmt(confOf(c,L).boom,1)+" м"}</text>`;
+  });
+  // рабочая конфигурация
+  if(opts.boom){
+    const L=opts.boom, R=opts.R, hk=hookH(c,L,R), g=c.geo, f=confOf(c,L);
+    const px=g.pivotX, py=g.pivotH+1.5, hx=R, hy=hk+1.5;
+    if(c.type==="crawler"){
+      const foot=[px,py], tip=f.jib?[boomTip(c,L).x,boomTip(c,L).z+1.5]:[hx,hy];
+      o+=artLattice(k,foot,tip,2.2,0.9,ART.yelD);
+      if(f.jib){ o+=artLattice(k,tip,[hx,hy],1.4,0.6,ART.yelD);
+        const strut=[tip[0]-2.5,tip[1]+6]; o+=artLattice(k,tip,strut,0.8,0.4,ART.yelD);
+        o+=k.line(strut[0],strut[1],hx,hy,`stroke="${ART.ink}" stroke-width="1"`)+k.line(strut[0],strut[1],foot[0]+0.4*(tip[0]-foot[0]),foot[1]+0.4*(tip[1]-foot[1]),`stroke="${ART.ink}" stroke-width="1"`); }
+      if(mastTop) o+=k.line(mastTop[0],mastTop[1],tip[0],tip[1],`stroke="${ART.ink}" stroke-width="1.2"`);
+      o+=k.circ(hx,hy,0.5,`fill="${ART.steelL}" stroke="${ART.ink}"`);
+    } else {
+      const nSec = c.capacity>=70?6:c.capacity>=50?5:c.capacity>=32?4:3;
+      o+=artCylinder(k,[px+1.3,2.05],[px+(hx-px)*0.3,py+(hy-py)*0.3]);
+      o+=artTeleBoom(c,k,[px,py],[hx,hy],nSec,c.boom[0]);
+    }
+    o+=artHook(k,R,hy-0.3,hk);
+
+    // груз
+    if(opts.load){
+      const lw=opts.load.L, lh=opts.load.H, by=opts.elev;
+      o+=`<rect x="${X(R-lw/2)}" y="${Y(by+lh)}" width="${lw*sc}" height="${lh*sc}" fill="url(#none)" fill-opacity="0" stroke="#1d2430" stroke-width="1.5"/>`;
+      o+=`<rect x="${X(R-lw/2)}" y="${Y(by+lh)}" width="${lw*sc}" height="${lh*sc}" fill="#fde7c5" opacity=".7"/>`;
+      o+=`<line x1="${X(R)}" y1="${Y(hk)}" x2="${X(R-lw/2+opts.load.a1)}" y2="${Y(by+opts.load.za)}" stroke="#b42318"/><line x1="${X(R)}" y1="${Y(hk)}" x2="${X(R+lw/2-opts.load.a2)}" y2="${Y(by+opts.load.za)}" stroke="#b42318"/>`;
+      if(by>0) o+=`<line x1="${X(R-lw/2-1)}" y1="${Y(by)}" x2="${X(R+lw/2+1)}" y2="${Y(by)}" stroke="#475467" stroke-dasharray="6 3"/>`;
+    }
+    // размеры
+    o+=`<line x1="${X(0)}" y1="${Y(0)+42}" x2="${X(R)}" y2="${Y(0)+42}" stroke="#1f5fbf" marker-start="url(#a2)" marker-end="url(#a2)"/>
+      <text x="${X(R/2)}" y="${Y(0)+38}" text-anchor="middle" fill="#1f5fbf" font-weight="bold">R = ${fmt(R,1)} м</text>`;
+    if(opts.Hreq) o+=`<line x1="${X(xmin)}" y1="${Y(opts.Hreq)}" x2="${X(maxR)}" y2="${Y(opts.Hreq)}" stroke="#067647" stroke-dasharray="8 4"/><text x="${X(maxR)-4}" y="${Y(opts.Hreq)-5}" text-anchor="end" fill="#067647">требуемая высота крюка ${fmt(opts.Hreq,1)} м</text>`;
+    o+=`<text x="${X(R)+10}" y="${Y(hk)+4}" fill="#b42318" font-weight="bold">${fmt(opts.cap,2)} т · Hкр ${fmt(hk,1)} м · ${fmt(boomAngle(c,L,R),0)}°</text>`;
+  }
+  o+=`<defs><marker id="a3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="#475467"/></marker></defs>`;
+  o+=`<defs><marker id="a2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="#1f5fbf"/></marker></defs>`;
+  o+=`<text x="${W-14}" y="22" text-anchor="end" font-size="14" font-weight="bold">${esc(c.maker)} ${esc(c.model)} — ${c.capacity} т${c.variant?" · "+esc(c.variant.label):""}</text>
+    <text x="${W-14}" y="38" text-anchor="end" fill="#667085">${grp!=="all"?`Стрела ${confOf(c,booms[0]).boom} м, угол ${confOf(c,booms[0]).angle}°; дуги — длины гуська`:"ГВХ: "+esc(c.chart.zone).slice(0,90)}</text>
+    <text x="${W-14}" y="52" text-anchor="end" fill="#b54708" font-size="10">Чертёж построен по данным; высоты крюка — расчёт (±${c.type==="crawler"?"2":"0,5"} м)</text>`;
+  return o+"</svg>";
+}
+
+function chartTable(c,grp){
+  const all=boomsOf(c); grp = grp || groupOf(c,all[0]);
+  const booms=all.filter(k=>groupOf(c,k)===grp);
+  const rs=[...new Set(booms.flatMap(L=>ptsOf(c,L).map(p=>p[0])))].sort((a,b)=>a-b);
+  let t=`<div class="tblwrap"><table><tr><th>Вылет, м \\ ${grp!=="all"?"гусёк":"стрела"}, м</th>${booms.map(L=>`<th>${confOf(c,L).jib?confOf(c,L).jib:fmt(confOf(c,L).boom,1)}</th>`).join("")}</tr>`;
+  rs.forEach(r=>{ t+=`<tr><th>${fmt(r,1)}</th>${booms.map(L=>{const p=ptsOf(c,L).find(p=>Math.abs(p[0]-r)<1e-9); return `<td class="num">${p?fmt(p[1],p[1]<10?2:1):""}</td>`;}).join("")}</tr>`; });
+  return t+"</table></div>";
+}
+
+
+// ---------- План площадки (вид сверху): габариты крана, опоры, препятствие, груз, зазоры
+function sitePlanSVG(c, x, o, s){
+  if(x.noDims) return `<div class="msg warn"><b>⚠</b><span>Габариты ${esc(c.model)} (гусеничный ход, хвостовой радиус) в исходных данных не указаны — план и проверку зазора ${fmt(+o.loadGap,1)} м до крана выполните вручную.</span></div>`;
+  const W=900,H=460, R=x.R, gap=+o.loadGap;
+  const rs=craneRects(c,o.side), outr=rs[0], ch=rs[1]||rs[0], ld=loadRect(s,R);
+  const bx0=Math.min(...rs.map(r=>r.x0))-gap, bx1=Math.max(...rs.map(r=>r.x1))+gap;
+  const by0=Math.min(...rs.map(r=>r.y0))-gap, by1=Math.max(...rs.map(r=>r.y1))+gap;
+  const xmin=Math.min(bx0,ld.x0)-1, xmax=Math.max(bx1,ld.x1)+1, ymax=Math.max(by1,-by0,ld.y1)+1;
+  const sc=Math.min((W-40)/(xmax-xmin),(H-90)/(2*ymax));
+  const Wd=Math.max(420,(xmax-xmin)*sc+40);
+  const X=v=>20+(v-xmin)*sc, Y=v=>H/2+4-v*sc;
+  const rect=(r,a)=>`<rect x="${X(r.x0)}" y="${Y(r.y1)}" width="${(r.x1-r.x0)*sc}" height="${(r.y1-r.y0)*sc}" ${a}/>`;
+  const ok=x.gap>=gap-1e-6;
+  let g=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px" font-family="Inter,Arial,sans-serif" font-size="11">
+   <defs><marker id="pa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="#374151"/></marker></defs>
+   <rect width="${Wd}" height="${H}" fill="#fff"/>`;
+  // зона запрета вокруг крана (габарит + зазор)
+  g+=`<rect x="${X(bx0)}" y="${Y(by1)}" width="${(bx1-bx0)*sc}" height="${(by1-by0)*sc}" rx="${gap*sc}" fill="#fef2f2" stroke="#ef4444" stroke-dasharray="6 4"/>`;
+  g+=`<text x="${X(bx0)}" y="${Y(by1)-6}" fill="#b91c1c">зона ${fmt(gap,1)} м вокруг крана — груз не ставить</text>`;
+  g+=rect(outr,`fill="#fff8e1" stroke="#f2b705" stroke-width="1.5" stroke-dasharray="6 3"`);
+  if(!c.tracks) [[outr.x0,outr.y0],[outr.x1,outr.y0],[outr.x0,outr.y1],[outr.x1,outr.y1]].forEach(([a,b])=>g+=`<rect x="${X(a)-5}" y="${Y(b)-5}" width="10" height="10" fill="#374151"/>`);
+  if(c.tracks){
+    const t=c.tracks, along=(ch.y1-ch.y0)>(ch.x1-ch.x0);
+    g+=rect(ch,`fill="#f3f4f6" stroke="#9ca3af" stroke-dasharray="4 3"`);
+    [-1,1].forEach(sg=>{ const r = along ? {x0:sg>0?t.width/2-t.shoe:-t.width/2,x1:sg>0?t.width/2:-t.width/2+t.shoe,y0:-t.length/2,y1:t.length/2}
+                                         : {x0:-t.length/2,x1:t.length/2,y0:sg>0?t.width/2-t.shoe:-t.width/2,y1:sg>0?t.width/2:-t.width/2+t.shoe};
+      g+=rect(r,`fill="#4b5563" stroke="#1f2937"`); });
+    g+=rect({x0:-1.6,x1:1.6,y0:-1.6,y1:1.6},`fill="#6b7280"`);
+    if(c.tail) g+=`<circle cx="${X(0)}" cy="${Y(0)}" r="${c.tail*sc}" fill="none" stroke="#6b7280" stroke-dasharray="2 4"/><text x="${X(-c.tail*0.72)}" y="${Y(-c.tail*0.72)+12}" font-size="10" fill="#6b7280">R хвоста ${fmt(c.tail,2)} м</text>`;
+  } else {
+  const along = (ch.y1-ch.y0) > (ch.x1-ch.x0);                // шасси вдоль оси y (груз сбоку)
+  g+=rect(ch,`fill="#d1d5db" stroke="#374151" stroke-width="1.5"`);
+  const Lc=c.dims[0], Wc=c.dims[1], cap=c.capacity;
+  const axl = truckAxles(c);
+  const sw=(u,v)=> along ? [v,u] : [u,v];                     // u — вдоль шасси (к корме +), v — поперёк
+  const R2=(u0,v0,u1,v1,a)=>{ const p=sw(u0,v0), q=sw(u1,v1); return rect({x0:Math.min(p[0],q[0]),x1:Math.max(p[0],q[0]),y0:Math.min(p[1],q[1]),y1:Math.max(p[1],q[1])},a); };
+  axl.forEach(u=>[-1,1].forEach(sg=>g+=R2(u-0.55,sg*(Wc/2-0.32)-0.28,u+0.55,sg*(Wc/2-0.32)+0.28,`fill="#1f2937"`)));
+  const cf=chassisOf(c).chFront;
+  g+=R2(cf,-Wc/2,cf+2.3,Wc/2,`fill="#f2b705" stroke="#374151"`);       // кабина водителя
+  g+=R2(cf+0.15,-Wc/2+0.2,cf+0.9,Wc/2-0.2,`fill="#bfdbfe" stroke="#374151" stroke-width=".6"`);
+  // балки опор
+  [[outr.x0,outr.y0],[outr.x1,outr.y0],[outr.x0,outr.y1],[outr.x1,outr.y1]].forEach(([a,b2])=>{ const ax=along?Math.sign(a)*Wc/2:a, ay=along?b2:Math.sign(b2)*Wc/2;
+    g+=`<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(a)}" y2="${Y(b2)}" stroke="#c99400" stroke-width="${Math.max(3,0.25*sc)}"/>`; });
+  }
+  // поворотная платформа (развёрнута к грузу), противовес, кабина крановщика
+  g+=rect({x0:-2.6,x1:1.9,y0:-1.25,y1:1.25},`fill="#f2b705" stroke="#374151" stroke-width="1.2" opacity=".95"`);
+  g+=rect({x0:-2.7,x1:-1.6,y0:-1.3,y1:1.3},`fill="#374151"`);
+  g+=rect({x0:0.4,x1:1.9,y0:-1.25,y1:-0.25},`fill="#bfdbfe" stroke="#374151" stroke-width=".8"`);
+  g+=`<circle cx="${X(0)}" cy="${Y(0)}" r="${Math.max(4,0.9*sc)}" fill="none" stroke="#374151" stroke-dasharray="3 2"/>`;
+  // стрела (сверху — сужающаяся полоса до оголовка над грузом)
+  g+=`<polygon points="${X(-1.7)},${Y(0.5)} ${X(R)},${Y(0.28)} ${X(R)},${Y(-0.28)} ${X(-1.7)},${Y(-0.5)}" fill="#ffd54a" stroke="#374151" stroke-width="1"/>`;
+  g+=`<circle cx="${X(R)}" cy="${Y(0)}" r="${Math.max(3,0.35*sc)}" fill="#9ca3af" stroke="#374151"/>`;
+  g+=rect(ld,`fill="${ok?"#fde7c5":"#fecaca"}" stroke="${ok?"#92400e":"#b91c1c"}" stroke-width="1.5"`);
+  g+=`<text x="${X(R)}" y="${Y(0)-6}" text-anchor="middle" fill="${ok?"#92400e":"#b91c1c"}" font-weight="bold">груз</text>`;
+  const dim=(a,b,y,t,col)=>`<line x1="${X(a)}" y1="${y}" x2="${X(b)}" y2="${y}" stroke="${col}" marker-start="url(#pa)" marker-end="url(#pa)"/><text x="${(X(a)+X(b))/2}" y="${y-4}" text-anchor="middle" fill="${col}" font-weight="600">${t}</text>`;
+  const edge=Math.max(...rs.map(r=>r.x1));
+  const yb=Y(-ymax)+4;
+  if(ld.x0>edge) g+=dim(edge,ld.x0,Y(ld.y0)+22,`${fmt(x.gap,1)} м`, ok?"#15803d":"#b91c1c");
+  g+=dim(0,R,yb+20,`R = ${fmt(R,1)} м (мин. ${fmt(x.minR,1)} м)`,"#374151");
+  g+=`<text x="12" y="20" fill="#374151" font-weight="600">${esc(c.model)}: ${c.tracks?`гусеницы ${fmt(c.tracks.length,2)}×${fmt(c.tracks.width,2)} м, хвостовой радиус ${fmt(c.tail,2)} м`:`${fmt(c.dims[0],2)}×${fmt(c.dims[1],2)} м, опоры ${fmt(c.outriggers[0],2)}×${fmt(c.outriggers[1],2)} м`}</text>`;
+  return g+`</svg>`;
+}
+
+// наибольший вылет, на котором кран поднимает груз (по точкам ГВХ всех стрел и сборок) с нужной высотой крюка
+function maxRadiusFor(c,Qreq,Hreq){
+  let best=null;
+  for(const v of viewsOf(c)) for(const L of boomsOf(v)) for(const [r] of ptsOf(v,L)){
+    const q=capAt(ptsOf(v,L),r), h=hookH(v,L,r); if(q!=null&&q>=Qreq&&h!=null&&h>=Hreq&&(best==null||r>best)) best=r; }
+  return best;
+}
+let craneSort=null;
+function updateCrane(){
+  if(!CRANES.length){ document.getElementById("craneResult").innerHTML='<div class="msg err">База кранов не загружена (data/cranes.js).</div>'; return; }
+  const o=readCrane(); current.crane=o;
+  const sel=selectCranes(current,o);
+  craneForm.elements.qLoad.value=fmt(sel.Qload,2);
+  const pick = sel.rows.find(x=>x.c.id===o.selected && x.boom) || sel.rows.find(x=>x.ok) || sel.rows.find(x=>x.boom);
+  const best = sel.rows.find(x=>x.rank===0);
+  const s=current, r0=compute(s);
+  // ветер и снег
+  if(o.wOn!=="yes"){ const sn=sel.snow;
+    document.getElementById("wsNote").textContent="ветер не учитывается";
+    document.getElementById("windSnow").innerHTML=`<div class="h2">Ветер и снег</div><p class="hint">Ветер не проверяется — включите «Учитывать ветер» в разделе «Ветер и снег».${sn.m>0?` Снег на грузе учтён: ${fmt(sn.m,2)} т.`:""}</p>`;
+  } else
+  { const hk = pick&&pick.h!=null ? pick.h : sel.Hreq, w=windCheck(s,o,hk,sel.Qload), sn=sel.snow;
+    const S0=r0.S, S1=Number.isFinite(S0)? S0*(sel.Qload+sn.m)/sel.Qload*w.kS : NaN;
+    document.getElementById("wsNote").textContent = w.ok ? `ветер ≤ ${fmt(w.vPerm,1)} м/с` : "ветер превышен";
+    document.getElementById("windSnow").innerHTML = `<div class="h2">Ветер и снег <span class="sub">— на высоте крюка ${fmt(w.z,1)} м${pick?", "+esc(pick.c.model):""}</span></div>
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi status ${w.ok?"ok":"err"}"><div class="l">Допустимый ветер для груза</div><div class="v">${fmt(w.vPerm,1)}<small>м/с</small></div><div class="s">ожидается ${fmt(w.vWorkZ,1)} м/с на крюке — ${w.ok?"работа допустима":"работу запретить"}</div></div>
+      <div class="kpi"><div class="l">Сила ветра на груз</div><div class="v">${fmt(w.Fwork,2)}<small>кН</small></div><div class="s">отклонение груза ${fmt(w.ang,1)}°</div></div>
+      <div class="kpi"><div class="l">Снег на грузе</div><div class="v">${fmt(sn.m,2)}<small>т</small></div><div class="s">${sn.sk?`s = ${fmt(sn.s,2)} кПа × ${fmt(sn.area,1)} м²`:"не учитывается"}</div></div>
+      <div class="kpi"><div class="l">Усилие в ветви с ветром и снегом</div><div class="v">${Number.isFinite(S1)?fmt(S1,1):"—"}<small>кН</small></div><div class="s">без них ${Number.isFinite(S0)?fmt(S0,1):"—"} кН</div></div>
+    </div>
+    <table>
+      <tr><td>Парусность груза A · c_w</td><td class="num">${fmt(w.A,2)} м² × ${fmt(w.cw,2)} = ${fmt(w.A*w.cw,2)} м² (${fmt(w.A*w.cw/sel.Qload,2)} м²/т; таблицы крана — 1,2 м²/т)</td></tr>
+      <tr><td>Допустимый порыв по EN 13000: v_max · √(1,2·m / (A·c_w))</td><td class="num">${fmt(+o.vMax,1)} · √(${fmt(Math.min(1,w.ratio),3)}) = ${fmt(w.vPerm,1)} м/с</td></tr>
+      <tr><td>Ожидаемый порыв на высоте крюка (профиль EN 1991-1-4)</td><td class="num">${fmt(+o.vWork,1)} × ${fmt(w.prof,3)} = ${fmt(w.vWorkZ,1)} м/с</td></tr>
+      <tr><td>Сила ветра на груз F = ½·ρ·v²·c_w·A</td><td class="num">${fmt(w.Fwork,2)} кН; рост усилий в стропах ×${fmt(w.kS,3)}</td></tr>
+      ${w.norm?`<tr><td>Нормативный ветер района ${esc(o.wZone)} (vb,0 = ${w.norm.vb} м/с): qp(${fmt(w.z,1)} м)</td><td class="num">${fmt(w.norm.qp/1000,3)} кПа, порыв ${fmt(w.norm.vp,1)} м/с, F = ${fmt(w.norm.F,1)} кН — нерабочее состояние, подъём запрещён</td></tr>`:`<tr><td>Нормативный ветер района</td><td class="num">выберите ветровой район</td></tr>`}
+      <tr><td>Снег: s = μ1 · Ce · Ct · sk</td><td class="num">${sn.sk?`0,8 · ${fmt(sn.Ce,1)} · 1 · ${fmt(sn.sk,1)} = ${fmt(sn.s,2)} кПа → ${fmt(sn.kN,1)} кН = ${fmt(sn.m,2)} т (добавлено к массе на крюке)`:"снеговой район не выбран"}</td></tr>
+    </table>
+    <p class="disclaimer">Порывы ветра — по анемометру крана. При ветре выше допустимого работу прекратить, кран привести в нерабочее положение. Снег и лёд с груза перед подъёмом рекомендуется удалить: тогда снеговую добавку можно не учитывать.</p>`;
+  }
+  const allClose = sel.rows.length && sel.rows.every(x=>x.gap < (+o.loadGap)-1e-6);
+  document.getElementById("craneAlerts").innerHTML = allClose ? `<div class="msg err"><b>✖</b><span>Груз слишком близко к крану: на вылете ${fmt(sel.R,1)} м до габарита любого крана меньше ${fmt(+o.loadGap,1)} м. Увеличьте вылет.</span></div>` : "";
+  const shown = pick || sel.rows[0];
+  document.getElementById("sitePlan").innerHTML = shown ? sitePlanSVG(shown.c, shown, o, s) : ""; attachZoom(document.getElementById("sitePlan"));
+  document.getElementById("craneCloseup").innerHTML = shown ? craneCloseupSVG(shown.c) : "";
+  attachZoom(document.getElementById("craneCloseup"));
+  document.getElementById("craneDrawing").innerHTML = pick
+    ? craneSVG(pick.c,{boom:pick.boom,R:pick.R,cap:pick.cap,Hreq:sel.Hreq,elev:+o.elev,orient:o.side,
+        load:{L:(+s.L)/1000,H:(+s.H)/1000,za:(+s.za)/1000,a1:(+s.legs>=2?+s.a1:(+s.L)/2)/1000,a2:(+s.legs>=2?+s.a2:(+s.L)/2)/1000}})
+    : '<div class="msg warn">Ни один кран из базы не может работать на заданном вылете.</div>';
+  attachZoom(document.getElementById("craneDrawing"));
+  const nOk=sel.rows.filter(x=>x.ok).length;
+  const head = best || pick;
+  document.getElementById("craneKpis").innerHTML = `
+    <div class="kpi status ${best?"ok":nOk?"warn":"err"}" style="grid-column:span 2">
+      <div class="l">${best?"Рекомендуемый кран":nOk?"Подходят только с загрузкой > 90%":"Подходящих кранов в базе нет"}</div>
+      ${head&&head.boom?`<div class="v" style="font-size:20px">${esc(head.c.maker)} ${esc(head.c.model)}</div>
+      <div class="s">${CTYPE[head.c.type]} · ${head.c.capacity} т · стрела ${boomLabel(head.c,head.boom)}${head.c.variant?" · "+esc(head.c.variant.label):""}</div>`:`<div class="s" style="margin-top:6px">Уменьшите вылет или массу либо добавьте кран в базу.</div>`}
+    </div>
+    <div class="kpi"><div class="l">Масса на крюке</div><div class="v">${fmt(sel.Qtot,2)}<small>т</small></div><div class="s">${+o.reserve?`с запасом ${fmt(sel.Qreq,2)} т`:"груз + оснастка + подвеска"+(sel.snow.m>0?" + снег":"")}</div></div>
+    <div class="kpi"><div class="l">Вылет / высота крюка</div><div class="v">${fmt(sel.R,1)}<small>м</small></div><div class="s">нужно Hкр ≥ ${fmt(sel.Hreq,1)} м</div></div>`;
+  const utilBar = u => { const c=u>90?"var(--err)":u>75?"var(--accent)":"var(--ok)"; return `<div class="bar"><b>${fmt(u,0)}%</b><span><i style="width:${Math.min(100,u)}%;background:${c}"></i></span></div>`; };
+  const row = x => `<tr class="click ${pick&&x.c.id===pick.c.id?"sel":""}" data-id="${x.c.id}">
+      <td><b>${esc(x.c.maker)} ${esc(x.c.model)}</b> <span class="sub">· ${x.c.capacity} т</span><div class="sub">${CTYPE[x.c.type]}${x.c.variant?" · "+esc(x.c.variant.label):""}</div></td>
+      <td class="num">${x.c.dims[0]==null?"нет данных":x.c.dims.map(v=>v==null?"?":fmt(v,2)).join(" × ")}</td><td class="num">${x.c.outriggers?(x.c.tracks?"гусеницы ":"")+fmt(x.c.outriggers[0],2)+" × "+fmt(x.c.outriggers[1],2):"гусеницы"}</td>
+      <td class="num" style="color:${x.gap<(+o.loadGap)-1e-6?"var(--err)":"inherit"}">${x.noDims?"?":fmt(x.minR,1)+" м"}</td><td class="num">${x.maxR!=null?fmt(x.maxR,1)+" м":"—"}</td><td class="num">${x.boom?boomLabel(x.c,x.boom):"—"}</td><td class="num">${x.cap!=null?fmt(x.cap,2)+" т":"—"}</td>
+      <td class="num">${x.util!=null?utilBar(x.util):"—"}</td><td class="num">${x.h!=null?fmt(x.h,1)+" м":"—"}</td>
+      <td>${x.ok?(x.rank===0?'<span class="chip ok">подходит</span>':'<span class="chip warn">на пределе</span>')+(x.noDims?'<div class="sub" style="margin-top:3px">зазор до крана — проверить вручную</div>':''):`<span class="chip err">не подходит</span><div class="sub" style="margin-top:3px">${esc(x.reasons.join("; "))}</div>`}</td></tr>`;
+  sel.rows.forEach(x=>x.maxR=maxRadiusFor(x.c,sel.Qreq,sel.Hreq));
+  const good=sel.rows.filter(x=>x.ok), bad=sel.rows.filter(x=>!x.ok);
+  const SK={cap:x=>-(x.cap??-1),util:x=>x.util??999,h:x=>-(x.h??-1),maxR:x=>-(x.maxR??-1),capacity:x=>x.c.capacity,minR:x=>x.minR??99};
+  if(craneSort&&SK[craneSort]) good.sort((a,b)=>SK[craneSort](a)-SK[craneSort](b));
+  const th=(k,t,tip)=>`<th class="num sort ${craneSort===k?"on":""}" data-sort="${k}" title="${tip}">${t}</th>`;
+  const thead=`<tr><th class="sort ${craneSort==="capacity"?"on":""}" data-sort="capacity" title="Сортировать по грузоподъёмности крана">Кран</th><th class="num">Габариты Д×Ш×В, м</th><th class="num">Опоры, м</th>${th("minR","Мин. вылет","Минимальный вылет по зазору груз–кран")}${th("maxR","Макс. вылет","Наибольший вылет, на котором кран поднимет этот груз на нужную высоту")}<th class="num" title="Стрела, при которой кран проходит на заданном вылете">Стрела</th>${th("cap","ГП на вылете","Грузоподъёмность по таблице ГВХ на заданном вылете")}${th("util","Загрузка","Масса на крюке / грузоподъёмность")}${th("h","H крюка","Высота крюка на заданном вылете")}<th></th></tr>`;
+  document.getElementById("craneResult").innerHTML=`
+    <div class="h2">Краны из базы <span class="sub">— нажмите на строку, чтобы показать на чертеже</span></div>
+    <div class="scroll"><table>${thead}${good.map(row).join("")||`<tr><td colspan="10" class="sub">Нет подходящих кранов</td></tr>`}</table></div>
+    ${bad.length?`<details class="more" style="margin-top:14px"><summary>Не подходят (${bad.length})</summary><div class="scroll"><table>${thead}${bad.map(row).join("")}</table></div></details>`:""}
+    <p class="disclaimer">Подбор ориентировочный. Грузоподъёмность — по таблицам ГВХ производителей (у отечественных кранов оцифрованы с графиков), между точками берётся меньшее значение. Высота крюка вычислена по геометрии стрелы. Сверяйте с паспортом крана; учитывайте грунт под опорами, ветер и ППР.</p>`;
+  document.querySelectorAll("#craneResult th.sort").forEach(h=>h.onclick=e=>{ e.stopPropagation(); craneSort = craneSort===h.dataset.sort?null:h.dataset.sort; updateCrane(); });
+  document.querySelectorAll("#craneResult tr.click").forEach(tr=>tr.onclick=()=>{ current.crane={...readCrane(),selected:tr.dataset.id}; updateCrane(); });
+}
+// статус и подпись листа — после каждого пересчёта подбора (в т. ч. при выборе крана в таблице)
+const _updCrane=updateCrane; updateCrane=function(){ _updCrane(); if(typeof renderStatus==="function") renderStatus(); };
+craneForm.addEventListener("input",()=>{ dirty=true; updateCrane(); markState(); autoSave(); renderSumbar(); });
+
+let catGroup=null, catVariant=null, catMode="info", catPose="work", catQ="", catType="all", catMin=0;
+
+// ---------- Масштабирование чертежей: кнопки, Ctrl+колесо, двойной щелчок, перетаскивание
+function attachZoom(host){
+  const svg=host&&host.querySelector("svg"); if(!svg) return;
+  host.classList.add("zoomwrap");
+  const vb0=svg.viewBox.baseVal, W=vb0.width, H=vb0.height; let z=1, cx=W/2, cy=H/2;
+  const bar=document.createElement("div"); bar.className="zoombar";
+  bar.innerHTML='<span></span><button type="button" title="Приблизить">+</button><button type="button" title="Отдалить">−</button><button type="button" class="rs" title="Показать целиком">1:1</button>';
+  host.appendChild(bar);
+  const lbl=bar.querySelector("span");
+  const apply=()=>{ const w=W/z, h=H/z; cx=Math.min(Math.max(cx,w/2),W-w/2); cy=Math.min(Math.max(cy,h/2),H-h/2);
+    svg.setAttribute("viewBox",`${cx-w/2} ${cy-h/2} ${w} ${h}`); lbl.textContent=z>1.001?Math.round(z*100)+"%":""; host.classList.toggle("zoomed",z>1.001); };
+  const toSvg=(e)=>{ const r=svg.getBoundingClientRect(), w=W/z, h=H/z; return [cx-w/2+(e.clientX-r.left)/r.width*w, cy-h/2+(e.clientY-r.top)/r.height*h]; };
+  const zoomAt=(f,pt)=>{ const nz=Math.min(8,Math.max(1,z*f)); if(pt){ cx=pt[0]+(cx-pt[0])*z/nz; cy=pt[1]+(cy-pt[1])*z/nz; } z=nz; apply(); };
+  const [bIn,bOut,bRs]=bar.querySelectorAll("button");
+  bIn.onclick=()=>zoomAt(1.4); bOut.onclick=()=>zoomAt(1/1.4); bRs.onclick=()=>{ z=1; cx=W/2; cy=H/2; apply(); };
+  svg.addEventListener("wheel",e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault(); zoomAt(e.deltaY<0?1.2:1/1.2,toSvg(e)); },{passive:false});
+  svg.addEventListener("dblclick",e=>{ e.preventDefault(); zoomAt(1.8,toSvg(e)); });
+  let drag=null;
+  svg.addEventListener("pointerdown",e=>{ if(z<=1.001) return; drag={x:e.clientX,y:e.clientY,cx,cy}; svg.setPointerCapture(e.pointerId); svg.style.cursor="grabbing"; });
+  svg.addEventListener("pointermove",e=>{ if(!drag) return; const r=svg.getBoundingClientRect(); cx=drag.cx-(e.clientX-drag.x)/r.width*W/z; cy=drag.cy-(e.clientY-drag.y)/r.height*H/z; apply(); });
+  const end=()=>{ drag=null; svg.style.cursor=""; }; svg.addEventListener("pointerup",end); svg.addEventListener("pointercancel",end);
+  apply();
+}
+
+// ---------- Полоса итога (видна на шагах 1–3)
+function renderSumbar(){ if(typeof renderStatus==='function') renderStatus();
+  const bar=document.getElementById("sumbar"); if(!bar||!CRANES.length) return;
+  const r=compute(current), o=readCrane(), sel=selectCranes(current,o);
+  const best=sel.rows.find(x=>x.rank===0)||sel.rows.find(x=>x.ok);
+  const pick=sel.rows.find(x=>x.c.id===o.selected&&x.ok)||best;
+  let st="ok", txt="Можно выполнять";
+  if(r.errors.length){ st="err"; txt="Ошибка в схеме строповки"; }
+  else if(!pick){ st="err"; txt="Нет подходящего крана"; }
+  else if(r.warnings.length||pick.rank===1||pick.noDims){ st="warn"; txt="Есть замечания"; }
+  if(st!=="err"&&o.wOn==="yes"&&pick){ const w=windCheck(current,o,pick.h,sel.Qload); if(!w.ok){ st="err"; txt="Ветер выше допустимого"; } }
+  const tab=document.querySelector(".tabs button.active").dataset.tab;
+  const next = tab==="tabScheme" ? `<button class="btn primary next" data-go="tabCrane">Далее: подбор крана →</button>` : tab==="tabCrane" ? `<button class="btn primary next" data-go="tabReport">Далее: отчёт →</button>` : "";
+  bar.innerHTML=`<div class="it"><span>Масса на крюке</span><b>${fmt(sel.Qtot,2)} т</b></div>
+    <div class="it"><span>Усилие в ветви</span><b>${Number.isFinite(r.S)?fmt(r.S,1)+" кН":"—"}</b></div>
+    <div class="it"><span>Строп</span><b>${esc(r.designation)}</b></div>
+    <div class="it"><span>Кран</span><b>${pick?esc(pick.c.model)+" · "+boomLabel(pick.c,pick.boom):"—"}</b></div>
+    <div class="it"><span>Загрузка</span><b>${pick?fmt(pick.util,0)+"%":"—"}</b></div>
+    <span class="st ${st}">${txt}</span>${next}`;
+  bar.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTab(b.dataset.go));
+}
+function goTab(id){ const b=document.querySelector(`.tabs button[data-tab="${id}"]`); if(b) b.click(); }
+// ---------- Автосохранение
+let autoT=null;
+function autoSave(){ clearTimeout(autoT); autoT=setTimeout(()=>{ saveCurrent(false); },400); }
+// ---------- Отчёт
+function buildReport(){
+  fillCrane(); updateCrane(); update();
+  const s=current, r=compute(s), o=readCrane(), sel=selectCranes(s,o);
+  const pick=sel.rows.find(x=>x.c.id===o.selected&&x.boom)||sel.rows.find(x=>x.rank===0)||sel.rows.find(x=>x.ok);
+  const svg=id=>{ const e=document.querySelector("#"+id+" svg"); return e?e.outerHTML.replace(/viewBox="[^"]*"/,m=>e.viewBox?`viewBox="0 0 ${e.viewBox.baseVal.width} ${e.viewBox.baseVal.height}"`:m):""; };
+  const row=(a,b)=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`;
+  const msgs=[...r.errors.map(t=>"✖ "+t),...r.warnings.map(t=>"⚠ "+t)];
+  let h=`<h1>${esc(s.title||"Схема строповки")}</h1>
+  <div class="meta">${esc(s.loadName||"")} · разработал: ${esc(s.author||"—")} · дата: ${s.date?new Date(s.date).toLocaleDateString("ru-RU"):"—"}</div>
+  <h2>1. Груз и строповка</h2>
+  <table>${row("Масса груза / с оснасткой",`${fmt(+s.mass,2)} / ${fmt(r.Q,2)} т`)}${row("Габариты груза L × B × H",`${fmt(s.L/1000,2)} × ${fmt(s.B/1000,2)} × ${fmt(s.H/1000,2)} м`)}
+  ${row("Строп",`${esc(r.designation)} (${TYPE_NAME[s.slingType]}), ветвей: ${s.legs}`)}${row("Расчётное усилие в ветви S",`${fmt(r.S,1)} кН (${fmt(r.legWLL,2)} т)`)}
+  ${row("Угол между ветвями",r.n>1?fmt(r.maxPair,0)+"°":"—")}${row("Требуемое разрывное усилие ветви",`${fmt(r.breakForce,1)} кН (k = ${fmt(r.k,0)})`)}</table>
+  ${msgs.length?`<p class="hint">${msgs.map(esc).join("<br>")}</p>`:`<p class="hint">Проверки схемы строповки пройдены.</p>`}
+  ${svg("drawing")}
+  <h2>2. Кран</h2>`;
+  if(pick){
+    h+=`<table>${row("Кран",`${esc(pick.c.maker)} ${esc(pick.c.model)}${pick.c.variant?" · "+esc(pick.c.variant.label):""} (${CTYPE[pick.c.type]}, ${pick.c.capacity} т)`)}
+    ${row("Стрела",boomLabel(pick.c,pick.boom))}${row("Вылет / мин. вылет по зазору",`${fmt(pick.R,1)} м / ${pick.minR!=null?fmt(pick.minR,1)+" м":"проверить вручную"}`)}
+    ${row("Масса на крюке",`${fmt(sel.Qtot,2)} т (груз + оснастка + подвеска${sel.snow.m>0?" + снег":""})`)}${row("Грузоподъёмность на вылете / загрузка",`${fmt(pick.cap,2)} т / ${fmt(pick.util,0)}%`)}
+    ${row("Высота крюка / требуемая",`${fmt(pick.h,1)} м / ${fmt(sel.Hreq,1)} м`)}${row("Опорный контур",pick.c.outriggers?`${fmt(pick.c.outriggers[0],2)} × ${fmt(pick.c.outriggers[1],2)} м`:"—")}</table>
+    ${svg("craneDrawing")}${svg("sitePlan")}`;
+  } else h+=`<p class="hint">Подходящего крана в базе нет.</p>`;
+  if(o.wOn==="yes"&&pick){ const w=windCheck(s,o,pick.h,sel.Qload);
+    h+=`<h2>3. Ветер и снег</h2><table>${row("Допустимый порыв для груза (EN 13000)",fmt(w.vPerm,1)+" м/с")}${row("Ожидаемый порыв на высоте крюка",fmt(w.vWorkZ,1)+" м/с — "+(w.ok?"допустимо":"работу запретить"))}${row("Сила ветра на груз",fmt(w.Fwork,2)+" кН")}${row("Снег на грузе",sel.snow.m>0?fmt(sel.snow.m,2)+" т":"не учитывается")}</table>`; }
+  h+=`<h2>${o.wOn==="yes"?"4":"3"}. Источники и оговорки</h2><p class="hint">${pick?esc(pick.c.accuracy)+" Источник: "+esc(pick.c.src)+".":""} Расчёт ориентировочный; окончательная схема утверждается в составе ППР/ТК ответственным специалистом с учётом паспортов крана и грузозахватных приспособлений.</p>`;
+  document.getElementById("reportBody").innerHTML=h;
+}
+document.getElementById("btnReportPrint").onclick=()=>document.getElementById("btnPrint").click();
+function renderCatalog(id){
+  const list=document.getElementById("catalogList");
+  const base=CRANES.find(x=>x.id===id)||CRANES[0];
+  const views=viewsOf(base); const c=views.find(v=>v.variant&&v.variant.id===catVariant)||views[0];
+  const shownC=CRANES.filter(x=>(catType==="all"||x.type===catType)&&x.capacity>=catMin&&(!catQ||(x.maker+" "+x.model).toLowerCase().includes(catQ.toLowerCase())));
+  list.innerHTML=`<div class="h2">Справочник кранов <span class="sub">· ${shownC.length} из ${CRANES.length} · нажмите на строку, чтобы открыть</span></div>
+  <div class="catfilter"><input id="catQ" placeholder="Поиск: модель или производитель" value="${esc(catQ)}">
+   <select id="catType"><option value="all">Все типы</option><option value="truck" ${catType==="truck"?"selected":""}>Автокраны</option><option value="allterrain" ${catType==="allterrain"?"selected":""}>Вездеходные</option><option value="crawler" ${catType==="crawler"?"selected":""}>Гусеничные</option></select>
+   <select id="catMin">${[0,25,50,100,200,300].map(v=>`<option value="${v}" ${catMin===v?"selected":""}>${v?"от "+v+" т":"любая ГП"}</option>`).join("")}</select></div>
+  <div class="scroll"><table><tr><th>Кран</th><th class="num">ГП</th><th class="num">Стрела</th><th class="num">Макс. H крюка</th><th class="num">Макс. вылет</th><th class="num">Опорный контур</th><th class="num">Габариты Д×Ш×В</th><th></th></tr>
+  ${shownC.map(x=>`<tr class="click ${x.id===c.id?"sel":""}" data-id="${x.id}">
+    <td><b>${esc(x.maker)} ${esc(x.model)}</b><div class="sub">${CTYPE[x.type]} · ${esc(x.chassis)}${x.variants?` · ${x.variants.length} вариантов сборки`:""}</div></td>
+    <td class="num"><b>${x.capacity} т</b></td><td class="num">${fmt(x.boom[0],1)}–${fmt(x.boom[1],1)} м</td>
+    <td class="num">${x.maxHook[0]!=null?x.maxHook[0]+" м":"—"}${x.maxHook[1]?`<div class="sub">с гуськом ${x.maxHook[1]}</div>`:""}</td>
+    <td class="num">${x.maxRadius[0]??"—"} м${x.maxRadius[1]&&x.maxRadius[1]!==x.maxRadius[0]?`<div class="sub">с гуськом ${x.maxRadius[1]}</div>`:""}</td>
+    <td class="num">${x.outriggers?(x.tracks?"гусеницы ":"")+fmt(x.outriggers[0],2)+" × "+fmt(x.outriggers[1],2)+" м":"гусеницы"}</td><td class="num">${x.dims[0]==null?"нет данных":x.dims.map(v=>v==null?"?":fmt(v,2)).join(" × ")+" м"}${x.tail?`<div class="sub">хвост. радиус ${fmt(x.tail,2)} м</div>`:""}</td>
+    <td><a href="${esc(x.src)}" target="_blank" rel="noopener">источник</a></td></tr>`).join("")}</table></div>`;
+  list.querySelectorAll("tr.click").forEach(tr=>tr.onclick=e=>{ if(e.target.tagName!=="A") renderCatalog(tr.dataset.id); });
+  const fq=document.getElementById("catQ"); fq.oninput=()=>{ catQ=fq.value; const pos=fq.selectionStart; renderCatalog(id); const n=document.getElementById("catQ"); n.focus(); n.setSelectionRange(pos,pos); };
+  document.getElementById("catType").onchange=e=>{ catType=e.target.value; renderCatalog(id); };
+  document.getElementById("catMin").onchange=e=>{ catMin=+e.target.value; renderCatalog(id); };
+  const groups=[...new Set(boomsOf(c).map(k=>groupOf(c,k)))];
+  const grp = groups.includes(catGroup)?catGroup:groups[0];
+  const modeBar=`<div class="seg" style="max-width:360px;margin-bottom:14px"><button type="button" data-m="info" class="${catMode==="info"?"on":""}">Характеристики</button><button type="button" data-m="view" class="${catMode==="view"?"on":""}">Визуализация</button></div>`;
+  if(catMode==="view"){
+    document.getElementById("catalogDetail").innerHTML = modeBar + (c.type==="crawler"?"":`<div class="seg" style="max-width:360px;margin-bottom:14px"><button type="button" data-p="work" class="${catPose==="work"?"on":""}">Рабочее положение</button><button type="button" data-p="transport" class="${catPose==="transport"?"on":""}">Транспортное</button></div>`)
+      + `<div id="craneView">${craneViewSVG(c,catPose)}</div>`;
+    attachZoom(document.getElementById("craneView"));
+    document.querySelectorAll("#catalogDetail [data-m]").forEach(b=>b.onclick=()=>{ catMode=b.dataset.m; renderCatalog(c.id); });
+    document.querySelectorAll("#catalogDetail [data-p]").forEach(b=>b.onclick=()=>{ catPose=b.dataset.p; renderCatalog(c.id); });
+    return;
+  }
+  document.getElementById("catalogDetail").innerHTML=modeBar+`<div class="h2">${esc(c.maker)} ${esc(c.model)} — грузовысотная характеристика</div>
+   <div class="msg warn" style="margin-bottom:14px"><b>⚠</b><span>${esc(c.accuracy)}</span></div>
+   ${base.variants?`<label style="max-width:360px;margin-bottom:12px">Вариант сборки<select id="catVariant">${base.variants.map(v=>`<option value="${v.id}" ${v.id===c.variant.id?"selected":""}>${esc(v.label)}</option>`).join("")}</select></label>`:""}
+   ${groups.length>1?`<label style="max-width:360px;margin-bottom:12px">Основная стрела и угол<select id="catGroup">${groups.map(g=>`<option value="${g}" ${g===grp?"selected":""}>${g.split("@")[0]} м, угол ${g.split("@")[1]}°</option>`).join("")}</select></label>`:""}
+   <div id="catCloseup" style="margin-bottom:14px">${craneCloseupSVG(c)}</div>
+   <div class="grid2"><div>${craneSVG(c,{labelAll:true,group:grp})}</div><div>${chartTable(c,grp)}<p class="hint" style="margin-top:8px">Грузоподъёмность, т. ${esc(c.chart.zone)}.${c.chart.configs?"":` Гусёк: ${esc(c.jib)} — в базу не внесён.`}</p></div></div>`;
+  const cg=document.getElementById("catGroup"); if(cg) cg.onchange=()=>{ catGroup=cg.value; renderCatalog(c.id); };
+  const cv=document.getElementById("catVariant"); if(cv) cv.onchange=()=>{ catVariant=cv.value; renderCatalog(c.id); };
+  attachZoom(document.getElementById("catCloseup"));
+  document.querySelectorAll("#catalogDetail [data-m]").forEach(b=>b.onclick=()=>{ catMode=b.dataset.m; renderCatalog(c.id); });
+}
+
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.tab));
+  if(b.dataset.tab==="tabCrane"){ fillCrane(); updateCrane(); }
+  if(b.dataset.tab==="tabCatalog") renderCatalog();
+  if(b.dataset.tab==="tabReport") buildReport();
+  const aux=b.dataset.tab==="tabCatalog"||b.dataset.tab==="tabMethod";
+  document.getElementById("docbar").classList.toggle("hidden", aux);
+  document.getElementById("sumbar").classList.toggle("hidden", aux);
+  renderSumbar();
+  window.scrollTo(0,0);
+});
+
+document.getElementById("methodBody").addEventListener("click",e=>{
+  const a=e.target.closest('a[href^="#"]'); if(!a) return;
+  e.preventDefault(); const t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+  if(t) t.scrollIntoView({behavior:"smooth",block:"start"});
+});
+fillForm(current); fillCrane(); refreshList(); update(); markState(); renderSumbar();
+
+// ================= Рабочее пространство (облик САПР): собираем из существующих блоков =================
+(function buildWorkspace(){
+  const $=id=>document.getElementById(id);
+  const ws=document.createElement("section"); ws.id="tabWork"; ws.className="tab";
+  ws.innerHTML=`<aside class="ws-props"><div class="ptitle">Свойства проекта</div><div id="wsForms"></div></aside>
+   <div class="ws-canvas"><div class="vbar">
+     <button type="button" data-v="vScheme" class="on">Строповка</button><button type="button" data-v="vSection">Разрез</button><button type="button" data-v="vPlan">План площадки</button><button type="button" data-v="vCrane">Кран</button>
+     <span class="sp"></span><span id="vNote" style="font-weight:400"></span></div>
+     <div class="ws-sheet"><div id="vScheme"></div><div id="vSection" class="hidden"></div><div id="vPlan" class="hidden"></div><div id="vCrane" class="hidden"></div></div></div>
+   <div class="ws-dock"><div class="dbar">
+     <button type="button" data-d="dCranes" class="on">Краны</button><button type="button" data-d="dSling">Расчёт стропа</button><button type="button" data-d="dWind">Ветер и снег</button><button type="button" data-d="dMsg">Сообщения<span id="msgBadge"></span></button></div>
+     <div class="dpane" id="dCranes"></div><div class="dpane hidden" id="dSling"></div><div class="dpane hidden" id="dWind"></div><div class="dpane hidden" id="dMsg"></div></div>`;
+  $("tabScheme").before(ws);
+  // свойства: форма груза/строповки + форма подбора крана; документ — в конец
+  const forms=$("wsForms"); forms.appendChild($("form")); forms.appendChild($("craneForm"));
+  const docSec=[...$("form").querySelectorAll(".sec")].find(d=>/Документ/.test(d.querySelector("summary").textContent)); if(docSec) $("craneForm").after(docSec);
+  // виды на листе
+  $("vScheme").appendChild($("drawing")); $("vSection").appendChild($("craneDrawing")); $("vPlan").appendChild($("sitePlan")); $("vCrane").appendChild($("craneCloseup"));
+  // нижняя панель
+  $("dCranes").appendChild($("craneResult")); $("dSling").appendChild($("summary")); $("dSling").appendChild($("legsTable"));
+  $("dWind").appendChild($("windSnow")); $("dMsg").appendChild($("alerts")); $("dMsg").appendChild($("craneAlerts"));
+  ["tabScheme","tabCrane"].forEach(id=>$(id).classList.add("hidden","retired"));
+  ["kpis","craneKpis"].forEach(id=>$(id).classList.add("hidden"));
+  // вкладки режимов
+  const nav=document.querySelector(".tabs");
+  nav.innerHTML=`<button data-tab="tabWork" class="active">Проект</button><button data-tab="tabReport">Отчёт</button><button data-tab="tabCatalog">Справочник кранов</button><button data-tab="tabMethod">Методика</button>`;
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.tab||t.classList.contains("retired")));
+    document.body.classList.toggle("app",true);
+    if(b.dataset.tab==="tabWork"){ update(); updateCrane(); }
+    if(b.dataset.tab==="tabCatalog") renderCatalog();
+    if(b.dataset.tab==="tabReport") buildReport();
+    $("docbar").classList.toggle("hidden", b.dataset.tab==="tabCatalog"||b.dataset.tab==="tabMethod");
+    renderStatus(); window.scrollTo(0,0);
+  });
+  // переключение видов и панелей
+  ws.querySelectorAll(".vbar [data-v]").forEach(b=>b.onclick=()=>showView(b.dataset.v));
+  ws.querySelectorAll(".dbar [data-d]").forEach(b=>b.onclick=()=>{ ws.querySelectorAll(".dbar [data-d]").forEach(x=>x.classList.toggle("on",x===b)); ws.querySelectorAll(".dpane").forEach(p=>p.classList.toggle("hidden",p.id!==b.dataset.d)); });
+  // выбор крана в таблице — сразу показать разрез
+  $("dCranes").addEventListener("click",e=>{ if(e.target.closest("tr.click")) setTimeout(()=>showView("vSection"),0); });
+  const sb=document.createElement("div"); sb.className="statusbar"; sb.id="statusbar"; document.body.appendChild(sb);
+  document.body.classList.add("app");
+})();
+function showView(id){ document.querySelectorAll("#tabWork .vbar [data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===id)); document.querySelectorAll("#tabWork .ws-sheet>div").forEach(v=>v.classList.toggle("hidden",v.id!==id)); }
+// строка состояния (вместо полосы итога)
+function renderStatus(){
+  const bar=document.getElementById("statusbar"); if(!bar||!CRANES.length) return;
+  const r=compute(current), o=readCrane(), sel=selectCranes(current,o);
+  const best=sel.rows.find(x=>x.rank===0)||sel.rows.find(x=>x.ok);
+  const pick=sel.rows.find(x=>x.c.id===o.selected&&x.ok)||best;
+  let st="ok", txt="Готово: можно выполнять";
+  if(r.errors.length){ st="err"; txt="Ошибка в схеме строповки"; } else if(!pick){ st="err"; txt="Нет подходящего крана"; }
+  else if(r.warnings.length||pick.rank===1||pick.noDims){ st="warn"; txt="Есть замечания"; }
+  if(st!=="err"&&o.wOn==="yes"&&pick){ const w=windCheck(current,o,pick.h,sel.Qload); if(!w.ok){ st="err"; txt="Ветер выше допустимого"; } }
+  bar.innerHTML=`<span class="st ${st}">${txt}</span><span>Масса на крюке <b>${fmt(sel.Qtot,2)} т</b></span><span>Усилие в ветви <b>${Number.isFinite(r.S)?fmt(r.S,1)+" кН":"—"}</b></span><span>Строп <b>${esc(r.designation)}</b></span>
+   <span>Кран <b>${pick?esc(pick.c.model)+" · "+boomLabel(pick.c,pick.boom):"—"}</b></span><span>Загрузка <b>${pick?fmt(pick.util,0)+"%":"—"}</b></span><span class="sp"></span><span>Единицы: м, т, кН</span>`;
+  const n=r.errors.length+r.warnings.length+(sel.rows.length&&sel.rows.every(x=>x.gap<(+o.loadGap)-1e-6)?1:0);
+  const mb=document.getElementById("msgBadge"); if(mb) mb.innerHTML = n?`<span class="badge ${r.errors.length?"err":""}">${n}</span>`:"";
+  const vn=document.getElementById("vNote"); if(vn) vn.textContent = pick?`${pick.c.maker} ${pick.c.model}, R = ${fmt(sel.R,1)} м`:"";
+}
+
+updateCrane(); renderStatus();
+</script>
+</body>
+</html>
