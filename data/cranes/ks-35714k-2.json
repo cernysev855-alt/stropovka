@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "ks-35714k-2",
+  "identification": {"maker": "Ивановец", "model": "КС-35714К-2", "type": "truck", "chassis": "КАМАЗ-43118 (6×6)"},
+  "parameters": {
+    "capacity": {"value": 16, "origin": "не подтверждено"},
+    "moment": {"value": 48, "origin": "не подтверждено"},
+    "axles": {"value": 3, "origin": "не подтверждено"},
+    "mass": {"value": 19.13, "origin": "не подтверждено"},
+    "counterweight": {"value": null, "origin": "нет данных"},
+    "boomMin": {"value": 8, "origin": "не подтверждено"},
+    "boomMax": {"value": 18, "origin": "не подтверждено"},
+    "jib": {"value": "7 м", "origin": "не подтверждено"},
+    "hookHeightMain": {"value": 18.4, "origin": "не подтверждено"},
+    "hookHeightJib": {"value": 25, "origin": "не подтверждено"},
+    "radiusMain": {"value": 17, "origin": "не подтверждено"},
+    "radiusJib": {"value": 17, "origin": "не подтверждено"},
+    "transportLength": {"value": 10, "origin": "не подтверждено"},
+    "transportWidth": {"value": 2.5, "origin": "не подтверждено"},
+    "transportHeight": {"value": 3.84, "origin": "не подтверждено"},
+    "outriggerLength": {"value": 5.2, "origin": "не подтверждено"},
+    "outriggerWidth": {"value": 4, "origin": "не подтверждено"},
+    "tailRadius": {"value": null, "origin": "нет данных"}
+  },
+  "loadTables": [
+    {
+      "zone": "240°, опорный контур 5,2×4,0 м",
+      "conditions": {"sector": 240, "outriggerLength": 5.2, "outriggerWidth": 4},
+      "origin": "не подтверждено",
+      "columns": [
+        {"boom": 8, "points": [[1.6,16],[2.7,16],[3.9,11.5],[5.6,6.25],[6.8,4.8]]},
+        {"boom": 14, "points": [[3.8,6.15],[5.8,5.25],[7.9,3.35],[9.9,2.2],[11.9,1.55],[13,1.3]]},
+        {"boom": 18, "points": [[5.4,4],[7.8,2.95],[9.9,1.95],[11.9,1.32],[13.9,0.95],[15.9,0.7],[16.9,0.6]]}
+      ]
+    }
+  ],
+  "geometry": {
+    "machine": {
+      "chassisFront": {"value": null, "origin": "нет данных"},
+      "chassisRear": {"value": null, "origin": "нет данных"},
+      "axlePositions": {"value": null, "origin": "нет данных"},
+      "outriggerPositions": {"value": null, "origin": "нет данных"},
+      "boomHeadFront": {"value": null, "origin": "нет данных"},
+      "tireRadius": {"value": null, "origin": "нет данных"},
+      "boomFootX": {"value": null, "origin": "нет данных"},
+      "boomFootHeight": {"value": null, "origin": "нет данных"},
+      "boomHeadX": {"value": null, "origin": "нет данных"}
+    },
+    "fit": {
+      "pivotX": -1.26,
+      "pivotHeight": 0.24,
+      "headExtension": 0.75,
+      "heightError": "от −1,8 до +0,5",
+      "origin": "расчёт",
+      "basis": "Высота крюка — расчёт, подогнан по высотам точек графика изготовителя"
+    },
+    "drawing": {"cab": null}
+  },
+  "checks": {
+    "heights": {
+      "points": [[8,1.74,9.13],[8,4,7.8],[8,5.78,5.65],[8,6.9,2.9],[14,3.92,14.61],[14,8.06,12.67],[14,10,10.99],[14,13.13,4.79],[18,5.48,18.33],[18,10.01,16.33],[18,14.06,12.88],[18,16.99,5.21]],
+      "origin": "не подтверждено"
+    },
+    "printedRise": []
+  },
+  "sources": [
+    {
+      "title": null,
+      "url": "https://en.avtokran.ru/upload/iblock/fa6/Ivanovets_ks_35714k_2_eng.pdf",
+      "page": null,
+      "howRead": ["изображение"]
+    }
+  ],
+  "notes": {
+    "accuracy": "График ГВХ изготовителя (avtokran.ru): внесены только подписанные точки, грузоподъёмность — по подписям, вылет измерен по сетке графика в пикселях (±0,15 м) и округлён вниз до 0,1 м; подписи прочитаны по изображению дважды — в брошюре PDF и на рисунке сайта (или при разном увеличении). Зона работы только 240° (вне её таблица не действует). Масса противовеса в документе не указана. Чертёж шасси не использован: расстановка осей на рисунке условная. Включена ли масса крюка — не указано. Высота крюка — расчёт, подогнан по высотам точек графика изготовителя. Сверять с паспортом крана!",
+    "chassis": null
+  }
+}
