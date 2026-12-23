@@ -1,4 +1,5 @@
 // Проверка файла с кранами: node tools/check.js data/cranes-web.js
+// check.printedRise = ["стрела@вылет", ...] — рост с вылетом, который действительно напечатан в документе (перечитан дважды)
 // Необязательные поля крана для сверки: check.heights = [[стрела, вылет, высота крюка по документу], ...]
 const fs=require("fs"),path=require("path");const f=process.argv[2];
 global.window={CRANES:[]};require(path.resolve(f));
@@ -14,7 +15,7 @@ for(const c of window.CRANES){
   let n=0,mq=0,mm=0,mr=0;
   for(const v of A.viewsOf(c)) for(const k of A.boomsOf(v)){ const p=A.ptsOf(v,k); if(!p.length) E(c,"пустая колонка",k);
     p.forEach(([r,q],i)=>{ n++; if(!(r>0&&q>0)||q>c.capacity*1.001) E(c,"значение",k,r,q); mq=Math.max(mq,q);mm=Math.max(mm,r*q);mr=Math.max(mr,r);
-      if(i&&r<=p[i-1][0]) E(c,"порядок вылетов",k,r); if(i&&q>p[i-1][1]*1.03) E(c,"рост грузоподъёмности с вылетом",k,p[i-1],[r,q]);
+      if(i&&r<=p[i-1][0]) E(c,"порядок вылетов",k,r); if(i&&q>p[i-1][1]*1.03&&!((c.check&&c.check.printedRise)||[]).includes(k+"@"+r)) E(c,"рост грузоподъёмности с вылетом",k,p[i-1],[r,q]);
       const h=A.hookH(v,k,r); if(h==null||Number.isNaN(h)) E(c,"нет высоты крюка",k,r); }); }
   if(c.moment&&Math.abs(mm/c.moment-1)>.08) console.log("  ПРОВЕРИТЬ",c.id,"момент по таблице",mm.toFixed(0),"паспорт",c.moment,"т·м");
   if(c.maxRadius[0]&&Math.abs(c.maxRadius[0]-mr)>1) console.log("  ПРОВЕРИТЬ",c.id,"вылет по таблице",mr,"указан",c.maxRadius[0]);
