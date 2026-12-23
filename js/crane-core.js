@@ -34,8 +34,15 @@ function boomTip(c,k){ const g=c.geo, f=confOf(c,k), B=f.boom+g.headExt, a=f.ang
 function hookH(c,k,r){
   const g=c.geo, f=confOf(c,k);
   if(f.jib){ const t=boomTip(c,k), dx=r-t.x, J=f.jib-(g.jibDrop||0); return (dx<0||dx>J) ? null : t.z+Math.sqrt(J*J-dx*dx); }  // jibDrop: крюк ниже оголовка гуська, подогнан по графику изготовителя
+  const tab=g.hookTab&&g.hookTab[k];                                       // высоты сняты с диаграммы изготовителя для каждой точки таблицы
+  if(tab){ for(let i=0;i<tab.length;i++){ if(Math.abs(tab[i][0]-r)<1e-9) return tab[i][1];
+      if(i<tab.length-1 && r>tab[i][0] && r<tab[i+1][0]) return tab[i][1]+(tab[i+1][1]-tab[i][1])*(r-tab[i][0])/(tab[i+1][0]-tab[i][0]); }
+    return null; }
   const R=f.boom+g.headExt, dx=r-g.pivotX;
-  return dx>R ? null : g.pivotH + Math.sqrt(R*R-dx*dx);
+  if(dx>R) return null;
+  const h=g.pivotH+Math.sqrt(R*R-dx*dx);
+  if(g.footX==null||g.footH==null) return h;
+  const d=r-g.footX; return Math.min(h, g.footH+Math.sqrt(Math.max(0,f.boom*f.boom-d*d)));   // крюк не может быть выше оголовка
 }
 function boomAngle(c,k,r){ const g=c.geo, f=confOf(c,k);
   if(f.jib){ const t=boomTip(c,k); return deg(Math.acos(Math.min(1,(r-t.x)/f.jib))); }
