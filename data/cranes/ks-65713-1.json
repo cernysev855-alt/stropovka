@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "ks-65713-1",
+  "identification": {"maker": "Галичанин", "model": "КС-65713-1", "type": "truck", "chassis": "КАМАЗ-65201 (8×4)"},
+  "parameters": {
+    "capacity": {"value": 50, "origin": "не подтверждено"},
+    "moment": {"value": 175, "origin": "не подтверждено"},
+    "axles": {"value": null, "origin": "нет данных"},
+    "mass": {"value": null, "origin": "нет данных"},
+    "counterweight": {"value": 10, "origin": "не подтверждено"},
+    "boomMin": {"value": 11.5, "origin": "не подтверждено"},
+    "boomMax": {"value": 34.1, "origin": "не подтверждено"},
+    "jib": {"value": "9,1–15,1 м (0/15/30°)", "origin": "не подтверждено"},
+    "hookHeightMain": {"value": 34.5, "origin": "не подтверждено"},
+    "hookHeightJib": {"value": 44.4, "origin": "не подтверждено"},
+    "radiusMain": {"value": 32, "origin": "не подтверждено"},
+    "radiusJib": {"value": 32, "origin": "не подтверждено"},
+    "transportLength": {"value": 14.1, "origin": "не подтверждено"},
+    "transportWidth": {"value": 2.55, "origin": "не подтверждено"},
+    "transportHeight": {"value": 3.98, "origin": "не подтверждено"},
+    "outriggerLength": {"value": 7.2, "origin": "не подтверждено"},
+    "outriggerWidth": {"value": 7, "origin": "не подтверждено"},
+    "tailRadius": {"value": null, "origin": "нет данных"}
+  },
+  "loadTables": [
+    {
+      "zone": "360°, опорный контур 7,2×7,0 м (макс.)",
+      "conditions": {"sector": 360, "outriggerLength": 7.2, "outriggerWidth": 7},
+      "origin": "измерено",
+      "tolerance": 0.2,
+      "basis": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м)",
+      "columns": [
+        {"boom": 11.5, "points": [[3.2,50],[4,40],[5,31.8],[6,26.6],[7,23],[8,20],[9,17.6]]},
+        {"boom": 15, "points": [[4,32.5],[5,30],[6,25.8],[7,22.2],[8,19.2],[9,17],[10,15],[11,13.2],[12,11.4],[13,8.6]]},
+        {"boom": 22, "points": [[5,20],[6,20],[8,16.7],[10,13.2],[12,10.8],[14,8.6],[18,5.2],[20,4]]},
+        {"boom": 30, "points": [[7,13],[8,13],[10,11.2],[11,10.2],[13,8.4],[14,7.6],[16,6.4],[18,5.4],[20,4.6],[22,3.8],[24,3.2],[26,2.6],[28,1.9]]},
+        {"boom": 34.1, "points": [[8,9],[10,9],[11,9],[12,8.4],[14,7],[16,6],[18,5.1],[20,4.3],[22,3.7],[24,3.1],[26,2.6],[28,2.2],[30,1.9],[32,1.5]]}
+      ]
+    }
+  ],
+  "geometry": {
+    "machine": {
+      "chassisFront": {"value": -5.4, "origin": "оценка", "basis": "передний свес и задний свес — оценка"},
+      "chassisRear": {"value": 4.3, "origin": "оценка", "basis": "передний свес и задний свес — оценка"},
+      "axlePositions": {"value": [-4.1,-2.14,0.86,2.3], "origin": "не подтверждено"},
+      "axleSpacing": {"value": [1.96,3,1.44], "origin": "печать", "basis": "База шасси — с сайта gakz.ru"},
+      "outriggerPositions": {"value": [-3.6,3.6], "origin": "не подтверждено"},
+      "boomHeadFront": {"value": -9.8, "origin": "не подтверждено"},
+      "tireRadius": {"value": 0.55, "origin": "не подтверждено"},
+      "boomFootX": {"value": null, "origin": "нет данных"},
+      "boomFootHeight": {"value": null, "origin": "нет данных"},
+      "boomHeadX": {"value": null, "origin": "нет данных"}
+    },
+    "fit": {"pivotX": -1.7, "pivotHeight": 1, "headExtension": 0.5, "heightError": null, "origin": "не подтверждено"},
+    "drawing": {"cab": "kamaz"}
+  },
+  "checks": {
+    "heights": {"points": null, "origin": "нет данных"},
+    "printedRise": []
+  },
+  "sources": [
+    {
+      "title": null,
+      "url": "https://www.gakz.ru/rus/catalog/50_tonn/ks-65713-1",
+      "page": null,
+      "howRead": ["оцифровано с графика"]
+    }
+  ],
+  "notes": {
+    "accuracy": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м). Сверять с паспортом крана!",
+    "chassis": "База шасси — с сайта gakz.ru; передний свес и задний свес — оценка; длина = оголовок уложенной стрелы … корма."
+  }
+}

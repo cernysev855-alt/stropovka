@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "ks-84713-2",
+  "identification": {"maker": "Галичанин", "model": "КС-84713-2", "type": "truck", "chassis": "МЗКТ-740001"},
+  "parameters": {
+    "capacity": {"value": 100, "origin": "не подтверждено"},
+    "moment": {"value": 378, "origin": "не подтверждено"},
+    "axles": {"value": null, "origin": "нет данных"},
+    "mass": {"value": null, "origin": "нет данных"},
+    "counterweight": {"value": 25.6, "origin": "не подтверждено"},
+    "boomMin": {"value": 13.6, "origin": "не подтверждено"},
+    "boomMax": {"value": 51, "origin": "не подтверждено"},
+    "jib": {"value": "10–30 м (0/15/30°)", "origin": "не подтверждено"},
+    "hookHeightMain": {"value": 51.6, "origin": "не подтверждено"},
+    "hookHeightJib": {"value": 69.3, "origin": "не подтверждено"},
+    "radiusMain": {"value": 46, "origin": "не подтверждено"},
+    "radiusJib": {"value": 52, "origin": "не подтверждено"},
+    "transportLength": {"value": 15.5, "origin": "не подтверждено"},
+    "transportWidth": {"value": 2.75, "origin": "не подтверждено"},
+    "transportHeight": {"value": 4, "origin": "не подтверждено"},
+    "outriggerLength": {"value": 8.6, "origin": "не подтверждено"},
+    "outriggerWidth": {"value": 7.8, "origin": "не подтверждено"},
+    "tailRadius": {"value": null, "origin": "нет данных"}
+  },
+  "loadTables": [
+    {
+      "zone": "360°, опорный контур 8,6×7,8 м, противовес 25,6 т",
+      "conditions": {"sector": 360, "counterweight": 25.6, "outriggerLength": 8.6, "outriggerWidth": 7.8},
+      "origin": "измерено",
+      "tolerance": 0.2,
+      "basis": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м)",
+      "columns": [
+        {"boom": 13.6, "points": [[3,100],[8,46.4],[11,28]]},
+        {"boom": 18, "points": [[2.7,80],[8,44.2],[12,28],[15,20]]},
+        {"boom": 22.9, "points": [[4,62],[8,41.2],[12,28.2],[16,18.6],[17.9,15.3]]},
+        {"boom": 26, "points": [[4,40],[6.5,40],[12,27.4],[16,18.6],[19.9,13],[21.9,11]]},
+        {"boom": 30, "points": [[4.8,40],[8,35.5],[12,25.2],[16,17.8],[20,13],[24,9.6],[25.8,8.3]]},
+        {"boom": 34, "points": [[6,37],[12,23.8],[16,16.6],[20,12.8],[23.9,9.7],[27.9,7.3],[29.9,6.4]]},
+        {"boom": 38, "points": [[5.8,31],[12,21.7],[16,16.4],[19.9,12.2],[23.9,9.6],[27.9,7.4],[31.9,5.7],[33.8,5]]},
+        {"boom": 42, "points": [[8,24.2],[12,20],[16,15.8],[19.9,11.8],[23.9,8.7],[27.9,7.2],[31.9,5.9],[35.9,4.6],[37.8,4]]},
+        {"boom": 46, "points": [[8,20.5],[12,17.6],[16,14.5],[19.9,11.5],[23.9,8.5],[27.9,6.3],[31.9,4.6],[35.9,3.3],[39.9,2.2],[41.9,1.8]]},
+        {"boom": 51, "points": [[9.8,15],[16,12],[19.9,10.1],[23.9,8.3],[27.9,6.3],[31.9,4.7],[35.9,3.4],[39.9,2.3],[42.1,1.9],[44,1.5],[45.9,1.1]]}
+      ]
+    }
+  ],
+  "geometry": {
+    "machine": {
+      "chassisFront": {"value": -8.1, "origin": "оценка", "basis": "передний свес и задний свес — оценка"},
+      "chassisRear": {"value": 3.6, "origin": "оценка", "basis": "передний свес и задний свес — оценка"},
+      "axlePositions": {"value": [-6.5,-4.4,-1.2,0.2,1.6], "origin": "не подтверждено"},
+      "axleSpacing": {"value": [2.1,3.2,1.4,1.4], "origin": "печать", "basis": "База шасси — с сайта gakz.ru"},
+      "outriggerPositions": {"value": [-4.3,4.3], "origin": "не подтверждено"},
+      "boomHeadFront": {"value": -11.9, "origin": "не подтверждено"},
+      "tireRadius": {"value": 0.62, "origin": "не подтверждено"},
+      "boomFootX": {"value": null, "origin": "нет данных"},
+      "boomFootHeight": {"value": null, "origin": "нет данных"},
+      "boomHeadX": {"value": null, "origin": "нет данных"}
+    },
+    "fit": {"pivotX": -1.7, "pivotHeight": 1, "headExtension": 0.5, "heightError": null, "origin": "не подтверждено"},
+    "drawing": {"cab": "mzkt"}
+  },
+  "checks": {
+    "heights": {"points": null, "origin": "нет данных"},
+    "printedRise": []
+  },
+  "sources": [
+    {
+      "title": null,
+      "url": "https://www.gakz.ru/rus/catalog/100_tonn/ks-84713-2",
+      "page": null,
+      "howRead": ["оцифровано с графика"]
+    }
+  ],
+  "notes": {
+    "accuracy": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м). Сверять с паспортом крана!",
+    "chassis": "База шасси — с сайта gakz.ru; передний свес и задний свес — оценка; длина = оголовок уложенной стрелы … корма."
+  }
+}

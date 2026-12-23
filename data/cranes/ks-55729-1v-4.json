@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "ks-55729-1v-4",
+  "identification": {"maker": "Галичанин", "model": "КС-55729-1В-4", "type": "truck", "chassis": "КАМАЗ-65115 (6×4)"},
+  "parameters": {
+    "capacity": {"value": 32, "origin": "не подтверждено"},
+    "moment": {"value": 105, "origin": "не подтверждено"},
+    "axles": {"value": null, "origin": "нет данных"},
+    "mass": {"value": 21.2, "origin": "не подтверждено"},
+    "counterweight": {"value": 6, "origin": "не подтверждено"},
+    "boomMin": {"value": 10.4, "origin": "не подтверждено"},
+    "boomMax": {"value": 34, "origin": "не подтверждено"},
+    "jib": {"value": "9 м (0/20/40°)", "origin": "не подтверждено"},
+    "hookHeightMain": {"value": 34.6, "origin": "не подтверждено"},
+    "hookHeightJib": {"value": 43, "origin": "не подтверждено"},
+    "radiusMain": {"value": 32.4, "origin": "не подтверждено"},
+    "radiusJib": {"value": 38, "origin": "не подтверждено"},
+    "transportLength": {"value": 12, "origin": "не подтверждено"},
+    "transportWidth": {"value": 2.55, "origin": "не подтверждено"},
+    "transportHeight": {"value": 3.75, "origin": "не подтверждено"},
+    "outriggerLength": {"value": 5.85, "origin": "не подтверждено"},
+    "outriggerWidth": {"value": 6.3, "origin": "не подтверждено"},
+    "tailRadius": {"value": null, "origin": "нет данных"}
+  },
+  "loadTables": [
+    {
+      "zone": "360°, противовес 6,0 т, опорный контур 5,85×6,3 м",
+      "conditions": {"sector": 360, "counterweight": 6, "outriggerLength": 5.85, "outriggerWidth": 6.3},
+      "origin": "измерено",
+      "tolerance": 0.2,
+      "basis": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м)",
+      "columns": [
+        {"boom": 10.4, "points": [[2.5,32],[4,21.5],[5,17.2],[6,14.3],[7,12.2],[8,10.4],[8.8,4]]},
+        {"boom": 16, "points": [[3,20],[5,17.2],[6,14.3],[8,10.5],[10,7.3],[12,5.1],[14,3.75]]},
+        {"boom": 20, "points": [[4,17],[6,14.3],[8,10.5],[10,7.4],[12,5.2],[14,3.85],[16,2.9],[18,2.25]]},
+        {"boom": 24, "points": [[5,13],[7,10.2],[8,9.1],[10,7.3],[12,5.3],[14,3.9],[16,2.95],[18,2.3],[20,1.8],[22,1.4]]},
+        {"boom": 30, "points": [[6,7.7],[8,7.7],[10,6.55],[12,5.25],[14,3.95],[16,3],[18,2.35],[20,1.85],[22,1.45],[24,1.1],[26,0.85],[28,0.65]]},
+        {"boom": 34, "points": [[8,5.4],[10,5.4],[12,5.05],[14,3.95],[16,3],[18,2.35],[20,1.85],[22,1.45],[24,1.1],[26,0.85],[28,0.65],[30,0.45]]}
+      ]
+    }
+  ],
+  "geometry": {
+    "machine": {
+      "chassisFront": {"value": -4.97, "origin": "оценка", "basis": "задний свес 2,0 м и положение оси вращения — оценка"},
+      "chassisRear": {"value": 3.3, "origin": "оценка", "basis": "задний свес 2,0 м и положение оси вращения — оценка"},
+      "axlePositions": {"value": [-3.71,-0.02,1.3], "origin": "оценка", "basis": "задний свес 2,0 м и положение оси вращения — оценка"},
+      "outriggerPositions": {"value": [-2.925,2.925], "origin": "оценка", "basis": "задний свес 2,0 м и положение оси вращения — оценка"},
+      "boomHeadFront": {"value": -8.7, "origin": "оценка", "basis": "задний свес 2,0 м и положение оси вращения — оценка"},
+      "tireRadius": {"value": 0.55, "origin": "не подтверждено"},
+      "boomFootX": {"value": null, "origin": "нет данных"},
+      "boomFootHeight": {"value": null, "origin": "нет данных"},
+      "boomHeadX": {"value": null, "origin": "нет данных"}
+    },
+    "fit": {"pivotX": -1.7, "pivotHeight": 1, "headExtension": 0.5, "heightError": null, "origin": "не подтверждено"},
+    "drawing": {"cab": "kamaz"}
+  },
+  "checks": {
+    "heights": {"points": null, "origin": "нет данных"},
+    "printedRise": []
+  },
+  "sources": [
+    {
+      "title": null,
+      "url": "https://www.gakz.ru/rus/catalog/32tonn/ks-55729-1v-4_gr",
+      "page": null,
+      "howRead": ["оцифровано с графика"]
+    }
+  ],
+  "notes": {
+    "accuracy": "Оцифровано с графика ГВХ производителя (точность вылета ±0,2 м). Сверять с паспортом крана!",
+    "chassis": "База КАМАЗ-65115 3,69+1,32 м и свес 1,26 м — по данным шасси (дилер); задний свес 2,0 м и положение оси вращения — оценка; длина = оголовок уложенной стрелы … корма."
+  }
+}

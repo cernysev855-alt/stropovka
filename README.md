@@ -4,10 +4,11 @@
 
 - `index.html` — программа и методика расчёта
 - `catalog.html` — каталог кранов: поиск, карточки, сравнение
-- `data/cranes.js` — исходная база кранов
-- `data/cranes-web*.js` — краны из открытых документов изготовителей
+- `data/cranes/<id>.json` — исходные данные, один файл на кран
+- `data/cranes-db.js` — собранная база для программы (`node tools/build.js`)
+- `docs/DATA.md` — схема данных и как добавить кран, `docs/COVERAGE.md` — полнота данных
 - `js/crane-core.js` — общий код: таблицы ГВХ, высота крюка, чертежи кранов
-- `tools/` — проверка данных (`node tools/check.js data/cranes-web.js`)
+- `tools/` — перенос, сборка и проверка данных (`node tools/check.js`)
 
 ## Запуск
 
