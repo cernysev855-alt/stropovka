@@ -81,10 +81,7 @@ tr.best td{background:var(--accbg);font-weight:600}
 <header class="top"><a class="brand" href="#">Каталог кранов</a><span class="sp"></span><a href="index.html">Строповка и подбор крана</a></header>
 <main class="wrap" id="app"></main>
 <div class="dock hidden" id="dock"></div>
-<script src="data/cranes.js"></script>
-<script src="data/cranes-web.js"></script>
-<script src="data/cranes-web-cn.js"></script>
-<script src="data/cranes-web-west.js"></script>
+<script src="data/cranes-db.js"></script>
 <script src="js/crane-core.js"></script>
 <script>
 "use strict";
@@ -153,7 +150,7 @@ function rows(){
   $("list").innerHTML=`<div class="count"><span>${ask?`Поднимут ${t2(m)} т на вылете ${t2(r)} м${h?`, крюк не ниже ${t2(h)} м`:""}: <b>${okN}</b> из ${L.length}`:`Кранов: <b>${L.length}</b>`}</span><span>Отметьте 2–4 крана, чтобы сравнить</span></div>`+
   (L.length?`<div class="rows">${L.map(({c,b,ok})=>{ const u=ask&&b?m/b.q*100:0; return `<div class="row ${ok?"":"no"} ${ask?"ask":""}">
     <input type="checkbox" data-c="${c.id}" ${cmp.includes(c.id)?"checked":""} aria-label="Сравнить ${esc(nm(c))}">
-    <div class="nm"><a href="#/${c.id}">${esc(nm(c))}</a><div class="sub">${CTYPE[c.type]}<br>${esc(c.chassis.split(";")[0])}</div></div>
+    <div class="nm"><a href="#/${c.id}">${esc(nm(c))}</a>${c.unverified?`<span class="tag w">не сверено</span>`:""}<div class="sub">${CTYPE[c.type]}<br>${esc(c.chassis.split(";")[0])}</div></div>
     <div class="pic">${SIL.get(c.id)}</div>
     <div class="ms"><div class="m"><b>${c.capacity} т</b><span>грузоподъёмность</span></div>
     <div class="m"><b>${t2(c.boom[1])} м</b><span>стрела</span></div>

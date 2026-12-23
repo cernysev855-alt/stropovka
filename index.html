@@ -1018,10 +1018,7 @@ v_доп = v_max · √( 1,2 · m / (A · cw) ),    v_доп ≤ v_max
   <div class="card" id="catalogDetail" style="margin-top:16px"></div>
 </section>
 
-<script src="data/cranes.js"></script>
-<script src="data/cranes-web.js"></script>
-<script src="data/cranes-web-cn.js"></script>
-<script src="data/cranes-web-west.js"></script>
+<script src="data/cranes-db.js"></script>
 <script src="js/crane-core.js"></script>
 <script>
 "use strict";
@@ -1544,6 +1541,7 @@ function selectCranes(s, o){
   const R=+o.radius;
   const rows=CRANES.filter(c=>o.ctype==="all"||c.type===o.ctype).map(c=>{
     const res={c, ok:false, reasons:[], R};
+    if(c.noSelect) res.reasons.push("данные крана не сверены с документом завода");
     res.noDims = !craneRects(c,o.side).length;
     res.gap = res.noDims ? Infinity : gapToCrane(c,s,o.side,R); res.minR = res.noDims ? null : minRadius(c,s,o.side,+o.loadGap);
     if(!res.noDims && res.gap < (+o.loadGap)-1e-6) res.reasons.push(res.gap<=0 ? `груз попадает на кран — нужен вылет не менее ${fmt(res.minR,1)} м` : `груз ближе ${fmt(+o.loadGap,1)} м к крану (${fmt(res.gap,1)} м) — нужен вылет не менее ${fmt(res.minR,1)} м`);
@@ -1650,7 +1648,7 @@ function maxRadiusFor(c,Qreq,Hreq){
 }
 let craneSort=null;
 function updateCrane(){
-  if(!CRANES.length){ document.getElementById("craneResult").innerHTML='<div class="msg err">База кранов не загружена (data/cranes.js).</div>'; return; }
+  if(!CRANES.length){ document.getElementById("craneResult").innerHTML='<div class="msg err">База кранов не загружена (data/cranes-db.js).</div>'; return; }
   const o=readCrane(); current.crane=o;
   const sel=selectCranes(current,o);
   craneForm.elements.qLoad.value=fmt(sel.Qload,2);
