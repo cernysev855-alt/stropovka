@@ -33,7 +33,7 @@ function capAt(pts, r){
 function boomTip(c,k){ const g=c.geo, f=confOf(c,k), B=f.boom+g.headExt, a=f.angle*Math.PI/180; return {x:g.pivotX+B*Math.cos(a), z:g.pivotH+B*Math.sin(a)}; }
 function hookH(c,k,r){
   const g=c.geo, f=confOf(c,k);
-  if(f.jib){ const t=boomTip(c,k), dx=r-t.x; return (dx<0||dx>f.jib) ? null : t.z+Math.sqrt(f.jib*f.jib-dx*dx); }
+  if(f.jib){ const t=boomTip(c,k), dx=r-t.x, J=f.jib-(g.jibDrop||0); return (dx<0||dx>J) ? null : t.z+Math.sqrt(J*J-dx*dx); }  // jibDrop: крюк ниже оголовка гуська, подогнан по графику изготовителя
   const R=f.boom+g.headExt, dx=r-g.pivotX;
   return dx>R ? null : g.pivotH + Math.sqrt(R*R-dx*dx);
 }
