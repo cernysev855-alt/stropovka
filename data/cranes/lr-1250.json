@@ -55,7 +55,7 @@
       "upperTop": {"value": 4.6, "origin": "не подтверждено"},
       "upperBase": {"value": 1.6, "origin": "не подтверждено"}
     },
-    "fit": {"pivotX": 1.53, "pivotHeight": -3.53, "headExtension": 0.01, "heightError": null, "origin": "не подтверждено"},
+    "fit": {"pivotX": 1.53, "pivotHeight": -3.53, "headExtension": 0.01, "heightError": "от −0,1 до +0,1", "origin": "не подтверждено"},
     "drawing": {"cab": null}
   },
   "checks": {
